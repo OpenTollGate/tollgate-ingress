@@ -31,6 +31,7 @@ class ForwardPlan:
     target_port_end: int
     lease_id: str = ""
     table: str = "tollgate_ingress"
+    count_egress: bool = True
 
     def validate(self) -> None:
         if self.protocol not in ("tcp", "udp", "any"):
@@ -69,11 +70,11 @@ class ForwardPlan:
         if not _TABLE_RE.fullmatch(self.table):
             raise ValueError("table must be alphanumeric/underscore")
 
-    def comment(self) -> str:
+    def comment(self, suffix: str = "") -> str:
         if not self.lease_id:
             return ""
         safe = _COMMENT_RE.sub("_", self.lease_id)
-        return f' comment "lease {safe}"'
+        return f' comment "lease {safe}{suffix}"'
 
 
 def _rule_lines(plan: ForwardPlan) -> list[str]:
@@ -98,14 +99,44 @@ def _rule_lines(plan: ForwardPlan) -> list[str]:
     ]
 
 
-def render_nftables(plan: ForwardPlan) -> str:
-    plan.validate()
+def _egress_lines(plan: ForwardPlan) -> list[str]:
+    family = "ip" if ipaddress.ip_address(plan.public_ip).version == 4 else "ip6"
+    source_ports = (
+        str(plan.port_start)
+        if plan.port_start == plan.port_end
+        else f"{plan.port_start}-{plan.port_end}"
+    )
+    return [
+        f"\t\tct original {family} daddr {plan.public_ip} "
+        f"ct original proto-dst {source_ports} counter"
+        f"{plan.comment(' egress')}"
+    ]
+
+
+def _chain_lines(plan: ForwardPlan) -> list[str]:
     lines = [
-        f"table inet {plan.table} {{",
         "\tchain prerouting {",
         "\t\ttype nat hook prerouting priority dstnat; policy accept;",
         *_rule_lines(plan),
         "\t}",
+    ]
+    if plan.count_egress:
+        lines.extend(
+            [
+                "\tchain postrouting {",
+                "\t\ttype filter hook postrouting priority srcnat; policy accept;",
+                *_egress_lines(plan),
+                "\t}",
+            ]
+        )
+    return lines
+
+
+def render_nftables(plan: ForwardPlan) -> str:
+    plan.validate()
+    lines = [
+        f"table inet {plan.table} {{",
+        *_chain_lines(plan),
         "}",
     ]
     return "\n".join(lines) + "\n"
@@ -121,15 +152,24 @@ def render_table(
     table_name = table or plans[0].table
     if not _TABLE_RE.fullmatch(table_name):
         raise ValueError("table must be alphanumeric/underscore")
-    lines = [
-        f"table inet {table_name} {{",
-        "\tchain prerouting {",
-        "\t\ttype nat hook prerouting priority dstnat; policy accept;",
-    ]
     for plan in plans:
         plan.validate()
+    lines = [f"table inet {table_name} {{"]
+    lines.append("\tchain prerouting {")
+    lines.append("\t\ttype nat hook prerouting priority dstnat; policy accept;")
+    for plan in plans:
         lines.extend(_rule_lines(plan))
-    lines.extend(["\t}", "}"])
+    lines.append("\t}")
+    if any(plan.count_egress for plan in plans):
+        lines.append("\tchain postrouting {")
+        lines.append(
+            "\t\ttype filter hook postrouting priority srcnat; policy accept;"
+        )
+        for plan in plans:
+            if plan.count_egress:
+                lines.extend(_egress_lines(plan))
+        lines.append("\t}")
+    lines.append("}")
     return "\n".join(lines) + "\n"
 
 
