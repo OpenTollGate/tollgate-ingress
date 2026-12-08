@@ -163,7 +163,11 @@ CREATE TABLE IF NOT EXISTS dns_records (
 class Store:
     def __init__(self, path: str | Path = ":memory:"):
         self.path = str(path)
-        self.conn = sqlite3.connect(self.path, isolation_level=None)
+        # FastAPI runs sync endpoints in a threadpool; SQLite serializes writes,
+        # but the connection must be allowed to cross threads.
+        self.conn = sqlite3.connect(
+            self.path, isolation_level=None, check_same_thread=False
+        )
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
 

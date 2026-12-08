@@ -5,8 +5,8 @@ per-service metering, Cashu packages, and multi-WAN bonding on Ubuntu and
 OpenWrt.
 
 Status: **`node_bond` + control-plane lease/DNS/quote/commit/meter/receipt core
-implemented (2026-12-08).** The FIPS/WireGuard ingress data planes, Cashu/L402
-settlement, and the HTTP/MCP API are designed in
+and HTTP API implemented (2026-12-08).** The FIPS/WireGuard ingress data planes,
+Cashu/L402 settlement, and the MCP server are designed in
 [`docs/PLAN.md`](docs/PLAN.md) and tracked there as checklist items.
 
 ## What is here
@@ -125,8 +125,18 @@ tollgate-ingress --db ingress.db dns-reconcile \
   --zone ingress.example --dns-file dns.json
 ```
 
-See [`docs/CONTROL-PLANE.md`](docs/CONTROL-PLANE.md) for the rules and what is
-next.
+### HTTP API
+
+```sh
+python3 -m pip install -e '.[api]'
+TOLLGATE_INGRESS_DB=ingress.db \
+  uvicorn --factory tollgate_ingress.api:app_factory
+```
+
+The API exposes providers, services, quotes, commits, leases, meters, receipts
+and DNS reconciliation under `/v1`, with explicit `404`/`409`/`410`/`400`
+errors. See [`docs/CONTROL-PLANE.md`](docs/CONTROL-PLANE.md) for the route
+table.
 
 ## Design summary
 

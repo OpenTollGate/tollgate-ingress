@@ -57,7 +57,7 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
 - Blog:
   [Always-working ingress](https://github.com/OpenTollGate/tollgate-ingress/blob/main/docs/blog/2026-12-08-always-working-ingress.md).
 - Control-plane core: SQLite lease store, allocator, DNS reconciler,
-  quote/commit, directional meters, receipts, CLI, and 32 tests in
+  quote/commit, directional meters, receipts, CLI, HTTP API, and 34 tests in
   `src/tollgate_ingress` and `tests/`; documented in `docs/CONTROL-PLANE.md`.
 - Verified on x280 (Ubuntu 24.04, MPTCP on): two endpoints and per-source rules,
   main default unchanged, teardown clean. MT6000: supervisor syntax and
@@ -579,13 +579,14 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [x] Blog, TollGate index link, and live `tollgate-thoughts` note.
 - [x] Control-plane lease/DNS core: store, allocator, DNS reconciler, CLI.
 - [x] Quote/commit, directional meters, and receipts.
+- [x] HTTP API over the store (providers, services, quotes, commits, leases,
+      meters, receipts, DNS).
 - [x] Checklist converted to this live tracker.
 
 ### Next (unblocked, in order)
 
 - [ ] **P1** Cashu/L402 settlement from receipts; packages and top-ups.
 - [ ] **P1** Real DNS adapters: Cloudflare, deSEC, DuckDNS; per-zone credentials.
-- [ ] **P1** HTTP/MCP API over the store.
 - [ ] **P1** Health checks and endpoint-set selection.
 - [ ] **P1** Atomic multi-leg commit and per-leg receipt attribution.
 - [ ] **P1** TUN/TPROXY steering adapter for laptops.
@@ -600,6 +601,7 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] **P2** Provider group/VIP tier and per-serving-provider settlement.
 - [ ] **P2** FIPS ingress PR in `fips-exit-gate`; no FIPS core change.
 - [ ] **P2** WireGuard/micro-vpn/SHC profile adapter.
+- [ ] **P2** MCP server over the same control-plane actions.
 - [ ] **P3** Dogfood a VPS public port with a Cashu package; measure.
 - [ ] **P3** Protocol follow-up: add provider/endpoint/DNS to #60/#61.
 
