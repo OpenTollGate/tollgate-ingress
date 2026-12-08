@@ -5,6 +5,12 @@ lease, plus the DNS projection of that lease. Quote/commit, metering, Cashu
 entitlement and the HTTP/MCP API are the next slices.
 """
 
+from .adapters import (
+    MICROVPN_MAX_CLIENTS,
+    MicroVpnAllocation,
+    ShcAllocation,
+    ShcForward,
+)
 from .agent import (
     CommandTunnelDriver,
     IngressAgent,
@@ -115,9 +121,11 @@ __all__ = [
     "MemoryDns",
     "Meter",
     "MeterDirection",
+    "MICROVPN_MAX_CLIENTS",
     "MemoryCashu",
     "MemoryTunnelDriver",
     "MeterStore",
+    "MicroVpnAllocation",
     "NftablesApplier",
     "NoPortAvailable",
     "NotFound",
@@ -137,6 +145,8 @@ __all__ = [
     "Service",
     "ServiceType",
     "SettlementManager",
+    "ShcAllocation",
+    "ShcForward",
     "Store",
     "SyntheticProbe",
     "Tunnel",

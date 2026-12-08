@@ -9,9 +9,10 @@ atomic multi-leg commit, HTTP API, Cloudflare/deSEC adapters, endpoint
 health/selection, provider groups/VIPs, the Cashu settlement boundary, the
 ingress agent/synthetic probe, the nftables forward renderer/applier, nftables
 counter export, the WireGuard/FIPS profile renderers, the WireGuard peer and
-FIPS route appliers, the MCP stdio server, and the probe timer/alert wrapper
-implemented (2026-12-08).** Fleet-host apply, the micro-vpn/SHC adapter, and a
-real Cashu mint adapter remain.
+FIPS route appliers, the MicroVpn/Shc allocation adapters, the MCP stdio
+server, and the probe timer/alert wrapper implemented (2026-12-08).**
+Fleet-host apply, provider API integration, and a real Cashu mint adapter
+remain.
 
 ## What is here
 
@@ -132,6 +133,8 @@ and the DNS projection of that lease.
 - `CounterReader` — read `nft -j` counters and record per-lease ingress usage.
 - `WireGuardApplier` — build/apply/remove the `wg set` peer command.
 - `FipsRouteApplier` — apply/remove the IPv6 host route to a FIPS target.
+- `MicroVpnAllocation` / `ShcAllocation` — allocation adapters for the two
+  ingress models, both producing `ForwardPlan`s.
 - `mcp-serve` — MCP stdio server exposing the control-plane actions.
 - CLI — `provider-add`, `service-add`, `lease-allocate`, `lease-list`,
   `lease-release`, `lease-renew`, `quote-create`, `commit-create`,
