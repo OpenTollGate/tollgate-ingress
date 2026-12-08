@@ -45,7 +45,9 @@ Protocol drafts:
 
 `node_bond` runs the same `ss-local --mptcp` proxy and the same POSIX supervisor
 on Debian/Ubuntu and OpenWrt. It discovers uplinks, registers one MPTCP endpoint
-per adapter, adds per-source policy routes, and keeps the bond converged.
+per adapter, adds per-source policy routes, and keeps the bond converged. The
+current role exposes the bonded proxy as a SOCKS listener on `127.0.0.1:1080`;
+system-wide TUN/TPROXY steering is the next adapter.
 
 This works on a laptop with multiple USB-C/Thunderbolt Ethernet adapters, as
 long as each adapter has an independent upstream. Multiple adapters on the same
