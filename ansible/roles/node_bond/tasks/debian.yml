@@ -99,6 +99,33 @@
   when: node_bond_state == 'present'
   notify: restart node-bond
 
+- name: Render the tproxy nft rules
+  ansible.builtin.template:
+    src: node-bond-tproxy.nft.j2
+    dest: "{{ node_bond_tproxy_nft_path }}"
+    mode: '0644'
+  when:
+    - node_bond_state == 'present'
+    - node_bond_mode == 'tproxy'
+  notify: restart node-bond
+
+- name: Require ss-redir in tproxy mode
+  ansible.builtin.stat:
+    path: /usr/bin/ss-redir
+  register: node_bond_ss_redir
+  when:
+    - node_bond_state == 'present'
+    - node_bond_mode == 'tproxy'
+
+- name: Fail when ss-redir is missing
+  ansible.builtin.assert:
+    that:
+      - node_bond_ss_redir.stat.exists
+    fail_msg: "ss-redir is required for tproxy mode (shadowsocks-libev)"
+  when:
+    - node_bond_state == 'present'
+    - node_bond_mode == 'tproxy'
+
 - name: Install the systemd units
   ansible.builtin.template:
     src: "{{ item.src }}"

@@ -50,11 +50,11 @@ Protocol drafts:
 
 ## node_bond: laptops and routers, same role
 
-`node_bond` runs the same `ss-local --mptcp` proxy and the same POSIX supervisor
-on Debian/Ubuntu and OpenWrt. It discovers uplinks, registers one MPTCP endpoint
-per adapter, adds per-source policy routes, and keeps the bond converged. The
-current role exposes the bonded proxy as a SOCKS listener on `127.0.0.1:1080`;
-system-wide TUN/TPROXY steering is the next adapter.
+`node_bond` runs the same MPTCP proxy and POSIX supervisor on Debian/Ubuntu and
+OpenWrt. It discovers uplinks, registers one MPTCP endpoint per adapter, adds
+per-source policy routes, and keeps the bond converged. The default `socks` mode
+exposes `127.0.0.1:1080`; `tproxy` mode redirects TCP output and forwarded TCP
+through `ss-redir` and nftables.
 
 This works on a laptop with multiple USB-C/Thunderbolt Ethernet adapters, as
 long as each adapter has an independent upstream. Multiple adapters on the same
@@ -84,6 +84,14 @@ The role renders `/etc/node-bond/ss-local.json` (0600) and
 `/etc/node-bond/bond.conf` (0644, no secrets), installs
 `/usr/sbin/node-bond-supervisor.sh`, and uses systemd on Ubuntu or procd + cron
 on OpenWrt.
+
+### TUN/TPROXY mode
+
+Set `node_bond_mode: tproxy` to redirect TCP output into `ss-redir` instead of
+exposing a SOCKS listener. `node_bond_server_ips` must list the bonding server's
+IPv4 address so its own connection is excluded. Local subnets are excluded from
+`node_bond_tproxy_exclude`. This is TCP-only; see
+[`docs/NODE-BOND.md`](docs/NODE-BOND.md) for the safety notes and verification.
 
 ## Control plane core (first slice)
 

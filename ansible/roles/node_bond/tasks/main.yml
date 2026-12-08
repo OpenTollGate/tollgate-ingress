@@ -9,6 +9,25 @@
       Supply the password with Ansible Vault or --extra-vars; never commit it.
   when: node_bond_state == 'present'
 
+- name: Validate the bond mode
+  ansible.builtin.assert:
+    that:
+      - node_bond_mode in ['socks', 'tproxy']
+    fail_msg: "node_bond_mode must be socks or tproxy"
+  when: node_bond_state == 'present'
+
+- name: Require IPv4 server addresses for tproxy
+  ansible.builtin.assert:
+    that:
+      - node_bond_server_ips | length > 0
+    fail_msg: >-
+      tproxy mode needs node_bond_server_ips (the bonding server's IPv4
+      address). The server address is excluded from the redirect so the
+      proxy's own connection does not loop.
+  when:
+    - node_bond_state == 'present'
+    - node_bond_mode == 'tproxy'
+
 - name: Detect the target platform
   ansible.builtin.raw: |
     if [ -f /etc/openwrt_release ]; then echo openwrt
