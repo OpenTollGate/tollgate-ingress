@@ -180,6 +180,9 @@
       "properties": {
         "control_plane": { "type": "string" },
         "agent": { "type": "string" },
+        "api_host": { "type": "string" },
+        "api_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "version": { "type": "string" },
         "extensions": { "type": "object" },
         "services": { "type": "array", "items": { "$ref": "#/$defs/service" } }
       }

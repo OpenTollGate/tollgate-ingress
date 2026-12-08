@@ -162,6 +162,9 @@ spec:
   ingress:
     control_plane: hermes-nvme
     agent: hermes-nvme
+    api_host: 127.0.0.1
+    api_port: 8100
+    version: main
     services:
       - id: mt6000-bond
         type: bonding

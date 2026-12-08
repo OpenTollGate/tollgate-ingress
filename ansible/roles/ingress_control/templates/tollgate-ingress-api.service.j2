@@ -1,0 +1,13 @@
+[Unit]
+Description=TollGate ingress control plane API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Environment=TOLLGATE_INGRESS_DB={{ ingress_db }}
+ExecStart={{ ingress_venv }}/bin/uvicorn --factory tollgate_ingress.api:app_factory --host {{ ingress_api_host }} --port {{ ingress_api_port }}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
