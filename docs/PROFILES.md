@@ -30,6 +30,24 @@ PersistentKeepalive = 25
 - `Endpoint` is optional; `PersistentKeepalive` is optional.
 - Append the stanza to the ingress WireGuard interface.
 
+### Apply the peer
+
+```sh
+# dry run: print the wg command
+tollgate-ingress --db ingress.db wireguard-peer-apply \
+  --lease lease-abc --target 10.0.0.2 --public-key 'A...=' \
+  --interface wg0
+
+# apply
+... --apply
+
+# remove
+... --remove --apply
+```
+
+`WireGuardApplier` builds `wg set <iface> peer <key> allowed-ips <target>/32`
+with optional endpoint/keepalive. The default is a dry run.
+
 ## FIPS target
 
 ```sh

@@ -62,11 +62,11 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
 - Control-plane core: SQLite lease store, allocator, DNS reconciler,
   quote/commit, atomic multi-leg commit, directional meters, receipts, Cashu
   settlement boundary, CLI, HTTP API, Cloudflare/deSEC adapters, endpoint
-  health/selection, provider groups/VIPs, ingress agent/synthetic probe, and
-  nftables forward renderer (IPv4/IPv6), the nftables applier, nftables counter
-  export, WireGuard/FIPS profile renderers, and MCP stdio server; 92 tests
-  (+1 privileged nft skip) in `src/tollgate_ingress` and `tests/`;
-  documented in
+  health/selection, provider groups/VIPs, ingress agent/synthetic probe,
+  nftables forward renderer (IPv4/IPv6), nftables applier, nftables counter
+  export, WireGuard/FIPS profile renderers, WireGuard peer applier, and MCP
+  stdio server; 97 tests (+1 privileged nft skip) in
+  `src/tollgate_ingress` and `tests/`; documented in
   `docs/CONTROL-PLANE.md`, `docs/INGRESS-AGENT.md`, `docs/DATAPLANE.md`,
   `docs/PROFILES.md` and `docs/MCP.md`.
 - `node_bond` TUN/TPROXY mode: `ss-redir`, nftables output redirect, forwarded
@@ -614,6 +614,7 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [x] nftables applier: write, `nft -c` validate, replace the table, remove.
 - [x] nftables counter export: sum per-lease ingress bytes/packets into the
       meter.
+- [x] WireGuard peer applier: `wg set` apply/remove, dry-run by default.
 - [x] Checklist converted to this live tracker.
 
 ### Next (unblocked, in order)
@@ -629,8 +630,7 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] **P2** Apply and verify the renderer on a real ingress host.
 - [ ] **P2** Egress counters and per-port accounting.
 - [ ] **P2** FIPS ingress PR in `fips-exit-gate`; no FIPS core change.
-- [ ] **P2** WireGuard/FIPS data-plane drivers: peer creation, route/interface
-      apply, and the micro-vpn/SHC adapter.
+- [ ] **P2** FIPS route/interface apply and the micro-vpn/SHC adapter.
 - [ ] **P2** MCP network transport/auth if needed.
 - [ ] **P2** DuckDNS adapter if that provider is needed.
 - [ ] **P3** Dogfood a VPS public port with a Cashu package; measure.

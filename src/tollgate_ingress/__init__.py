@@ -75,6 +75,7 @@ from .models import (
     utcnow,
 )
 from .store import Store
+from .wireguard import WireGuardApplier, WireGuardApplyResult
 
 __all__ = [
     "ApplyResult",
@@ -140,6 +141,8 @@ __all__ = [
     "UrllibHttp",
     "VIP_KINDS",
     "Vip",
+    "WireGuardApplier",
+    "WireGuardApplyResult",
     "WireGuardPeer",
     "from_iso",
     "make_forward_plan",

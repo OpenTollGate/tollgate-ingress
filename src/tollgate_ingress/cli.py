@@ -40,6 +40,7 @@ from .groups import GROUP_TIERS, VIP_KINDS, GroupSelector
 from .health import EndpointSelector, HttpProbe
 from .mcp import serve as mcp_serve
 from .profiles import WireGuardPeer, render_fips_forward, render_wireguard_peer
+from .wireguard import WireGuardApplier
 from .models import (
     Endpoint,
     LeaseState,
@@ -266,6 +267,17 @@ def build_parser() -> argparse.ArgumentParser:
     wg.add_argument("--public-key", required=True)
     wg.add_argument("--endpoint", default="")
     wg.add_argument("--keepalive", type=int, default=0)
+
+    wga = commands.add_parser("wireguard-peer-apply", help="apply/remove a WireGuard peer")
+    wga.add_argument("--lease", required=True)
+    wga.add_argument("--target", required=True)
+    wga.add_argument("--public-key", required=True)
+    wga.add_argument("--interface", default="wg0")
+    wga.add_argument("--endpoint", default="")
+    wga.add_argument("--keepalive", type=int, default=0)
+    wga.add_argument("--remove", action="store_true")
+    wga.add_argument("--apply", action="store_true",
+                     help="run wg set; default is a dry run")
 
     fips = commands.add_parser("fips-forward-render", help="render a FIPS IPv6 forward")
     fips.add_argument("--lease", required=True)
@@ -645,6 +657,31 @@ def main(argv: list[str] | None = None) -> int:
                 ),
                 end="",
             )
+            return 0
+
+        if args.command == "wireguard-peer-apply":
+            lease = store.get_lease(args.lease)
+            if lease is None:
+                raise NotFound(f"lease not found: {args.lease}")
+            applier = WireGuardApplier()
+            if args.remove:
+                result = applier.remove(
+                    args.public_key,
+                    args.interface,
+                    dry_run=not args.apply,
+                )
+            else:
+                result = applier.apply(
+                    WireGuardPeer(
+                        public_key=args.public_key,
+                        target_ip=args.target,
+                        endpoint=args.endpoint,
+                        persistent_keepalive=args.keepalive,
+                    ),
+                    args.interface,
+                    dry_run=not args.apply,
+                )
+            _json({"result": result.as_dict()})
             return 0
 
         if args.command == "fips-forward-render":
