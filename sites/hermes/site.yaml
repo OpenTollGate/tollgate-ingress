@@ -134,8 +134,8 @@ spec:
     access: public-tls
     public_hostname: bond.orangesync.tech
     dns_target: 23.182.128.219
-    edge_host: testserver2
-    edge_upstream: 127.0.0.1:13000
+    edge_host: hermes-nvme
+    edge_upstream: 127.0.0.1:3000
     anonymous_viewer: true
     public_admin: false
     retention: 90d
