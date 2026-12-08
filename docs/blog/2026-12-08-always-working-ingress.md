@@ -107,7 +107,8 @@ The implementation is one role for both platforms:
 It detects Debian vs OpenWrt, installs the toolchain, registers one MPTCP
 endpoint per uplink, adds per-source policy routes, and keeps the proxy
 converged. On Ubuntu it uses systemd; on OpenWrt, procd + cron. The same POSIX
-supervisor runs on both.
+supervisor runs on both. The current role exposes the bonded proxy as a local
+SOCKS listener; a system-wide TUN/TPROXY steering adapter is the next step.
 
 ## Cashu everywhere, one wire not everywhere
 

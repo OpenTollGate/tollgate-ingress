@@ -326,6 +326,8 @@ Planned `node_bond` role in `OpenTollGate/tollgate-ingress`:
   per-source policy routes, sets limits, restarts the proxy when the endpoint
   set changes, and supports `status`/`teardown`;
 - `ss-local --mptcp` on both platforms;
+- the current role exposes a bonded SOCKS proxy on `127.0.0.1:1080`; a
+  system-wide TUN/TPROXY steering adapter is a follow-up;
 - secrets only in a root-only config rendered from Ansible Vault/extra vars.
 
 ## Reproducible delivery: Ansible and default branches
@@ -585,6 +587,7 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] Apply the role to x280/MT6000 with a real paid server and verify subflows.
 - [x] Add laptop docs, teardown and the contract/idempotency suite.
 - [ ] Run the role twice on a laptop and confirm hardware idempotency.
+- [ ] Add a TUN/TPROXY steering adapter for laptops (system-wide traffic).
 - [x] Merge `node_bond`, the plan and the blog to the default branches
       (PR #1; PR #62).
 - [x] Link the blog from the TollGate "Additional reading" index (PR #62).
