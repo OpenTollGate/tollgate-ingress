@@ -63,8 +63,9 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   quote/commit, atomic multi-leg commit, directional meters, receipts, Cashu
   settlement boundary, CLI, HTTP API, Cloudflare/deSEC adapters, endpoint
   health/selection, provider groups/VIPs, ingress agent/synthetic probe, and
-  69 tests in `src/tollgate_ingress` and `tests/`; documented in
-  `docs/CONTROL-PLANE.md` and `docs/INGRESS-AGENT.md`.
+  nftables forward renderer; 74 tests (+1 privileged nft skip) in
+  `src/tollgate_ingress` and `tests/`; documented in
+  `docs/CONTROL-PLANE.md`, `docs/INGRESS-AGENT.md` and `docs/DATAPLANE.md`.
 - `node_bond` TUN/TPROXY mode: `ss-redir`, nftables output redirect, forwarded
   TPROXY, fwmark/local route, server/local-subnet exclusions, and
   `nft -c` validation; documented in `docs/NODE-BOND.md`.
@@ -603,6 +604,8 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [x] Provider-group/VIP selection and per-provider settlement split.
 - [x] Ingress agent with make-before-break tunnel reconcile and a synthetic
       public-path probe.
+- [x] Data-plane renderer: lease → validated nftables DNAT rule for a FIPS or
+      WireGuard target.
 - [x] Checklist converted to this live tracker.
 
 ### Next (unblocked, in order)
@@ -615,6 +618,8 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] **P2** ConWrt `ddns.py` AAAA/IPv6, TTL, and direct-ingress mode.
 - [ ] **P2** ConWrt `paid_ingress` preset and lease-semantics alignment.
 - [ ] **P2** Wire the synthetic probe to a timer/alerting path.
+- [ ] **P2** Apply rendered nftables on the ingress host and add an IPv6
+      renderer.
 - [ ] **P2** FIPS ingress PR in `fips-exit-gate`; no FIPS core change.
 - [ ] **P2** WireGuard/micro-vpn/SHC profile adapter.
 - [ ] **P2** MCP server over the same control-plane actions.

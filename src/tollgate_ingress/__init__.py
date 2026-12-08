@@ -25,6 +25,7 @@ from .commerce import (
     QuoteNotOpen,
     ReceiptManager,
 )
+from .dataplane import ForwardPlan, render_forward, render_nftables
 from .dns import DnsProvider, DnsReconciler, JsonFileDns, MemoryDns
 from .dns_http import CloudflareDns, DeSecDns, UrllibHttp
 from .groups import (
@@ -74,6 +75,7 @@ __all__ = [
     "Conflict",
     "DeSecDns",
     "DnsProvider",
+    "ForwardPlan",
     "DnsReconciler",
     "DnsRecord",
     "DnsRecordType",
@@ -120,6 +122,8 @@ __all__ = [
     "VIP_KINDS",
     "Vip",
     "from_iso",
+    "render_forward",
+    "render_nftables",
     "settlement_split",
     "to_iso",
     "utcnow",

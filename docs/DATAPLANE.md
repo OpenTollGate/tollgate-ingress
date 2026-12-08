@@ -1,0 +1,54 @@
+# Data-plane renderer
+
+The control plane owns the lease. This renderer turns a lease into the
+nftables DNAT rule that an ingress host applies. It does not apply the rule:
+that is an explicit operator action after review.
+
+## Rule shape
+
+```nft
+table inet tollgate_ingress {
+	chain prerouting {
+		type nat hook prerouting priority dstnat; policy accept;
+		ip daddr 203.0.113.10 tcp dport 10000 counter dnat to 10.0.0.2:8080 comment "lease lease-abc"
+	}
+}
+```
+
+- `ip daddr` is the public ingress address.
+- `tcp`/`udp` comes from the lease protocol; `any` emits both.
+- A port range maps to the same-length target range.
+- `counter` gives the data plane a per-rule byte/packet counter.
+- `comment` carries the lease id for reconciliation.
+
+## CLI
+
+```sh
+tollgate-ingress --db ingress.db forward-render \
+  --lease lease-abc --target 10.0.0.2 --target-port 8080
+```
+
+Pipe it to `nft` only after review:
+
+```sh
+tollgate-ingress --db ingress.db forward-render \
+  --lease lease-abc --target 10.0.0.2 --target-port 8080 \
+  > /etc/nftables.d/tollgate-lease-abc.nft
+nft -c -f /etc/nftables.d/tollgate-lease-abc.nft
+nft -f /etc/nftables.d/tollgate-lease-abc.nft
+```
+
+## API
+
+`GET /v1/leases/{id}/forward?target=10.0.0.2&target_port=8080` returns the same
+text. The API never applies rules.
+
+## Scope
+
+- IPv4 only for this slice.
+- The target can be a WireGuard peer address or a FIPS mesh address; the
+  renderer does not create the WireGuard peer or the FIPS route, it only
+  forwards the public port to that target.
+- IPv6, per-lease counter export, and automatic rule application are next.
+- The lease holder must still be authorized by the data plane (WireGuard key,
+  FIPS npub, or the reverse-proxy config).

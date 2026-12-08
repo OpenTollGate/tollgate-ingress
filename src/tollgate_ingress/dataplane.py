@@ -1,0 +1,129 @@
+"""Render a lease into an nftables DNAT rule.
+
+The control plane owns the lease; this module produces the forwarding rule that
+a public ingress host applies. It is intentionally only a renderer: applying
+rules is an explicit operator action (`nft -f`), not something the API does.
+
+IPv4 only for this slice. IPv6 is the next extension.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import re
+from dataclasses import dataclass
+
+from .models import Lease
+
+_TABLE_RE = re.compile(r"^[A-Za-z0-9_]+$")
+_COMMENT_RE = re.compile(r"[^A-Za-z0-9_.:-]+")
+
+
+@dataclass
+class ForwardPlan:
+    public_ip: str
+    protocol: str
+    port_start: int
+    port_end: int
+    target_ip: str
+    target_port: int
+    target_port_end: int
+    lease_id: str = ""
+    table: str = "tollgate_ingress"
+
+    def validate(self) -> None:
+        if self.protocol not in ("tcp", "udp", "any"):
+            raise ValueError("protocol must be tcp, udp or any")
+        for label, value in (
+            ("public_ip", self.public_ip),
+            ("target_ip", self.target_ip),
+        ):
+            try:
+                address = ipaddress.ip_address(value)
+            except ValueError as exc:
+                raise ValueError(f"{label} must be an IP address: {value}") from exc
+            if address.version != 4:
+                raise ValueError(f"{label} must be IPv4 for this renderer")
+        for label, value in (
+            ("port_start", self.port_start),
+            ("port_end", self.port_end),
+            ("target_port", self.target_port),
+            ("target_port_end", self.target_port_end),
+        ):
+            if not 1 <= value <= 65535:
+                raise ValueError(f"{label} must be between 1 and 65535")
+        if self.port_end < self.port_start:
+            raise ValueError("port_end must be >= port_start")
+        if self.target_port_end < self.target_port:
+            raise ValueError("target_port_end must be >= target_port")
+        source_span = self.port_end - self.port_start
+        target_span = self.target_port_end - self.target_port
+        if source_span != target_span:
+            raise ValueError(
+                "target port range must have the same length as the public range"
+            )
+        if not _TABLE_RE.fullmatch(self.table):
+            raise ValueError("table must be alphanumeric/underscore")
+
+    def comment(self) -> str:
+        if not self.lease_id:
+            return ""
+        safe = _COMMENT_RE.sub("_", self.lease_id)
+        return f' comment "lease {safe}"'
+
+
+def render_nftables(plan: ForwardPlan) -> str:
+    plan.validate()
+    protocols = ("tcp", "udp") if plan.protocol == "any" else (plan.protocol,)
+    source_ports = (
+        str(plan.port_start)
+        if plan.port_start == plan.port_end
+        else f"{plan.port_start}-{plan.port_end}"
+    )
+    target_ports = (
+        str(plan.target_port)
+        if plan.target_port == plan.target_port_end
+        else f"{plan.target_port}-{plan.target_port_end}"
+    )
+    lines = [
+        f"table inet {plan.table} {{",
+        "\tchain prerouting {",
+        "\t\ttype nat hook prerouting priority dstnat; policy accept;",
+    ]
+    for protocol in protocols:
+        lines.append(
+            f"\t\tip daddr {plan.public_ip} {protocol} dport {source_ports} "
+            f"counter dnat to {plan.target_ip}:{target_ports}"
+            f"{plan.comment()}"
+        )
+    lines.extend(["\t}", "}"])
+    return "\n".join(lines) + "\n"
+
+
+def render_forward(
+    lease: Lease,
+    target_ip: str,
+    *,
+    target_port: int | None = None,
+    target_port_end: int | None = None,
+    table: str = "tollgate_ingress",
+) -> str:
+    start = target_port if target_port is not None else lease.port_start
+    span = lease.port_end - lease.port_start
+    end = (
+        target_port_end
+        if target_port_end is not None
+        else int(start) + span
+    )
+    plan = ForwardPlan(
+        public_ip=lease.public_ip,
+        protocol=lease.protocol.value,
+        port_start=lease.port_start,
+        port_end=lease.port_end,
+        target_ip=target_ip,
+        target_port=int(start),
+        target_port_end=int(end),
+        lease_id=lease.id,
+        table=table,
+    )
+    return render_nftables(plan)
