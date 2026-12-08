@@ -24,6 +24,7 @@ def test_core_files_exist() -> None:
         "ansible/roles/node_bond/templates/bond.conf.j2",
         "ansible/roles/node_bond/templates/node-bond.service.j2",
         "ansible/roles/node_bond/templates/node-bond.init.j2",
+        "ansible/roles/node_bond/templates/node-bond-tproxy.nft.j2",
         "ansible/playbooks/node-bond.yml",
         "ansible/inventory/example.yml",
         "docs/PLAN.md",
@@ -47,6 +48,12 @@ def test_supervisor_is_portable_and_safe() -> None:
         "teardown",
         "--no-proxy",
         "ss-local",
+        "ss-redir",
+        "ensure_tproxy",
+        "nft -f",
+        "ip rule add fwmark",
+        "ip route replace local",
+        "BOND_MODE",
         "SERVICE_RESTART",
         "trap",
     ):
@@ -64,9 +71,24 @@ def test_platform_adapters() -> None:
     assert "openwrt" in main and "debian" in main
     debian = read(ROLE / "tasks/debian.yml")
     openwrt = read(ROLE / "tasks/openwrt.yml")
-    for needle in ("shadowsocks-libev", "systemd", "ss-local.json.j2", "sysctl"):
+    for needle in (
+        "shadowsocks-libev",
+        "systemd",
+        "ss-local.json.j2",
+        "node-bond-tproxy.nft.j2",
+        "ss-redir",
+        "sysctl",
+    ):
         assert needle in debian, needle
-    for needle in ("apk", "opkg", "procd", "crontabs", "ss-local.json.j2"):
+    for needle in (
+        "apk",
+        "opkg",
+        "procd",
+        "crontabs",
+        "ss-local.json.j2",
+        "node-bond-tproxy.nft.j2",
+        "ss-redir",
+    ):
         assert needle in openwrt, needle
 
 
@@ -80,11 +102,40 @@ def test_no_secrets_are_committed() -> None:
                 assert marker not in body, f"{marker} in {path}"
 
 
-def test_ss_local_uses_mptcp() -> None:
+def test_proxy_binary_and_mptcp() -> None:
     service = read(ROLE / "templates/node-bond.service.j2")
     init = read(ROLE / "templates/node-bond.init.j2")
-    assert "ss-local" in service and "--mptcp" in service
-    assert "ss-local" in init and "--mptcp" in init
+    defaults = read(ROLE / "defaults/main.yml")
+    assert "node_bond_proxy_binary" in service and "--mptcp" in service
+    assert "node_bond_proxy_binary" in init and "--mptcp" in init
+    assert "ss-redir" in defaults and "ss-local" in defaults
+    assert "node_bond_mode" in defaults and "tproxy" in defaults
+
+
+def test_tproxy_template_is_valid_nft() -> None:
+    jinja2 = __import__("pytest").importorskip("jinja2")
+    template = jinja2.Template(
+        read(ROLE / "templates/node-bond-tproxy.nft.j2")
+    )
+    rendered = template.render(
+        node_bond_tproxy_exclude=["127.0.0.0/8", "192.168.0.0/16"],
+        node_bond_server_ips=["203.0.113.5"],
+        node_bond_tproxy_port=1081,
+        node_bond_tproxy_mark="0x2333",
+    )
+    path = ROLE / "files" / ".tproxy-test.nft"
+    path.write_text(rendered)
+    try:
+        result = subprocess.run(
+            ["nft", "-c", "-f", str(path)],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0 and "Operation not permitted" in result.stderr:
+            return
+        assert result.returncode == 0, result.stderr
+    finally:
+        path.unlink(missing_ok=True)
 
 
 def test_playbook_targets_all_platforms() -> None:

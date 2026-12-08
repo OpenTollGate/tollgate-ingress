@@ -18,6 +18,24 @@ node_bond_method: "chacha20-ietf-poly1305"
 node_bond_local_port: 1080
 node_bond_timeout: 600
 
+# socks = a local SOCKS listener on 127.0.0.1:1080.
+# tproxy = redirect TCP output (and forwarded TCP) into ss-redir, so every
+# application uses the bond without proxy settings. TCP only.
+node_bond_mode: "socks"
+node_bond_tproxy_port: 1081
+node_bond_tproxy_mark: "0x2333"
+node_bond_tproxy_table: 100
+node_bond_server_ips: []
+node_bond_tproxy_exclude:
+  - "127.0.0.0/8"
+  - "10.0.0.0/8"
+  - "172.16.0.0/12"
+  - "192.168.0.0/16"
+  - "169.254.0.0/16"
+
+node_bond_proxy_binary: "{{ '/usr/bin/ss-redir' if node_bond_mode == 'tproxy' else '/usr/bin/ss-local' }}"
+node_bond_effective_port: "{{ node_bond_tproxy_port if node_bond_mode == 'tproxy' else node_bond_local_port }}"
+
 # Empty list = auto-discover every IPv4 interface with a reachable gateway.
 # Explicit names are useful on laptops where only some adapters should bond.
 node_bond_interfaces: []
@@ -49,6 +67,7 @@ node_bond_config_dir: "/etc/node-bond"
 node_bond_state_dir: "/etc/node-bond/state"
 node_bond_config_path: "{{ node_bond_config_dir }}/bond.conf"
 node_bond_ss_config_path: "{{ node_bond_config_dir }}/ss-local.json"
+node_bond_tproxy_nft_path: "{{ node_bond_config_dir }}/tproxy.nft"
 node_bond_supervisor_path: "/usr/sbin/node-bond-supervisor.sh"
 node_bond_service_name: "node-bond"
 

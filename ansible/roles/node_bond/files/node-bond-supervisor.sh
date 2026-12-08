@@ -83,10 +83,33 @@ discover() {
 
 proxy_running() {
 	if command -v pgrep >/dev/null 2>&1; then
-		pgrep -f 'ss-local.*ss-local.json' >/dev/null 2>&1
+		pgrep -f 'ss-local.*ss-local.json' >/dev/null 2>&1 ||
+			pgrep -f 'ss-redir.*ss-local.json' >/dev/null 2>&1
 	else
-		ps 2>/dev/null | grep -v grep | grep -q 'ss-local.*ss-local.json'
+		ps 2>/dev/null | grep -v grep | grep -q 'ss-local.*ss-local.json' ||
+			ps 2>/dev/null | grep -v grep | grep -q 'ss-redir.*ss-local.json'
 	fi
+}
+
+tproxy_running() {
+	nft list table inet node_bond >/dev/null 2>&1
+}
+
+ensure_tproxy() {
+	[ "${BOND_MODE:-socks}" = "tproxy" ] || return 0
+	if [ -z "${TPROXY_NFT:-}" ] || [ ! -f "$TPROXY_NFT" ]; then
+		log "tproxy nft file is missing: ${TPROXY_NFT:-unset}"
+		return 1
+	fi
+	if ! tproxy_running; then
+		nft -f "$TPROXY_NFT" 2>/dev/null || {
+			log "failed to load $TPROXY_NFT"
+			return 1
+		}
+	fi
+	ip rule del fwmark "$TPROXY_MARK" lookup "$TPROXY_TABLE" 2>/dev/null || true
+	ip rule add fwmark "$TPROXY_MARK" lookup "$TPROXY_TABLE" pref 100 2>/dev/null || true
+	ip route replace local 0.0.0.0/0 dev lo table "$TPROXY_TABLE" 2>/dev/null || true
 }
 
 ensure_proxy() {
@@ -102,6 +125,8 @@ write_state() {
 		printf 'candidates=%s\n' "$(wc -l < "$CAND" 2>/dev/null | tr -d ' ')"
 		printf 'endpoints=%s\n' "$(ip mptcp endpoint show 2>/dev/null | wc -l | tr -d ' ')"
 		printf 'proxy=%s\n' "$(proxy_running && echo up || echo down)"
+		printf 'mode=%s\n' "${BOND_MODE:-socks}"
+		printf 'tproxy=%s\n' "$(tproxy_running && echo up || echo down)"
 		printf 'limits=%s\n' "$(ip mptcp limits show 2>/dev/null | tr '\n' ' ')"
 	} > "$STATE.tmp" && mv "$STATE.tmp" "$STATE"
 }
@@ -115,6 +140,10 @@ print_status() {
 	ip mptcp endpoint show 2>/dev/null || true
 	echo "limits: $(ip mptcp limits show 2>/dev/null | tr '\n' ' ')"
 	echo "proxy: $(proxy_running && echo up || echo down)"
+	echo "mode: ${BOND_MODE:-socks}"
+	if [ "${BOND_MODE:-socks}" = "tproxy" ]; then
+		echo "tproxy: $(tproxy_running && echo up || echo down)"
+	fi
 	cat "$STATE" 2>/dev/null || true
 }
 
@@ -175,12 +204,21 @@ tick() {
 		log "removed stale endpoint $addr on $iface"
 	done
 
+	# tproxy rules must exist before the service starts; --no-proxy only skips
+	# the proxy restart.
+	ensure_tproxy
 	[ "$NO_PROXY" = "1" ] || ensure_proxy
 	write_state
 	print_status
 }
 
 teardown() {
+	if [ "${BOND_MODE:-socks}" = "tproxy" ]; then
+		nft delete table inet node_bond 2>/dev/null || true
+		ip rule del fwmark "$TPROXY_MARK" lookup "$TPROXY_TABLE" 2>/dev/null || true
+		ip route flush table "$TPROXY_TABLE" 2>/dev/null || true
+		[ -n "${TPROXY_NFT:-}" ] && rm -f "$TPROXY_NFT"
+	fi
 	if [ -r "$MANAGED" ]; then
 		while read -r addr iface table pref; do
 			[ -n "$addr" ] || continue

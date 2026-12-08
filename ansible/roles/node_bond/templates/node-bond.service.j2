@@ -1,5 +1,5 @@
 [Unit]
-Description=node-bond MPTCP proxy (ss-local --mptcp)
+Description=node-bond MPTCP proxy ({{ node_bond_proxy_binary }})
 After=network-online.target
 Wants=network-online.target
 
@@ -8,7 +8,7 @@ Type=simple
 # Add the MPTCP endpoints before the proxy connects, so the first connection
 # can create subflows immediately.
 ExecStartPre={{ node_bond_supervisor_path }} tick --no-proxy
-ExecStart=/usr/bin/ss-local -c {{ node_bond_ss_config_path }} --mptcp
+ExecStart={{ node_bond_proxy_binary }} -c {{ node_bond_ss_config_path }} --mptcp
 Restart=always
 RestartSec=5
 LimitNOFILE=65535

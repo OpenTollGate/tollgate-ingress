@@ -59,8 +59,11 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
 - Control-plane core: SQLite lease store, allocator, DNS reconciler,
   quote/commit, atomic multi-leg commit, directional meters, receipts, Cashu
   settlement boundary, CLI, HTTP API, Cloudflare/deSEC adapters, endpoint
-  health/selection, and 55 tests in `src/tollgate_ingress` and `tests/`;
+  health/selection, and 56 tests in `src/tollgate_ingress` and `tests/`;
   documented in `docs/CONTROL-PLANE.md`.
+- `node_bond` TUN/TPROXY mode: `ss-redir`, nftables output redirect, forwarded
+  TPROXY, fwmark/local route, server/local-subnet exclusions, and
+  `nft -c` validation; documented in `docs/NODE-BOND.md`.
 - Verified on x280 (Ubuntu 24.04, MPTCP on): two endpoints and per-source rules,
   main default unchanged, teardown clean. MT6000: supervisor syntax and
   read-only status.
@@ -330,9 +333,10 @@ Planned `node_bond` role in `OpenTollGate/tollgate-ingress`:
 - shared `node-bond-supervisor.sh` discovers uplinks, adds MPTCP endpoints and
   per-source policy routes, sets limits, restarts the proxy when the endpoint
   set changes, and supports `status`/`teardown`;
-- `ss-local --mptcp` on both platforms;
-- the current role exposes a bonded SOCKS proxy on `127.0.0.1:1080`; a
-  system-wide TUN/TPROXY steering adapter is a follow-up;
+- `ss-local --mptcp` for `socks` mode and `ss-redir --mptcp` plus nftables for
+  `tproxy` mode on both platforms;
+- `socks` exposes `127.0.0.1:1080`; `tproxy` redirects TCP output and forwarded
+  TCP, excluding the server IP and local subnets;
 - secrets only in a root-only config rendered from Ansible Vault/extra vars.
 
 ## Reproducible delivery: Ansible and default branches
@@ -588,12 +592,12 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [x] Atomic multi-leg commit with per-lease quote attribution.
 - [x] Cashu settlement boundary: receipt → gateway → payment record; token
       hashed, duplicate settlement refused.
+- [x] TUN/TPROXY steering for laptops; TCP output and forwarded TCP.
 - [x] Checklist converted to this live tracker.
 
 ### Next (unblocked, in order)
 
 - [ ] **P1** Real Cashu mint adapter and L402 packages/top-ups.
-- [ ] **P1** TUN/TPROXY steering adapter for laptops.
 - [ ] **P1** Apply `node_bond` on x280/MT6000 with a real paid server; measure
       subflows; run it twice for hardware idempotency.
 - [ ] **P2** ConWrt `port_forward` use case and parity goldens.

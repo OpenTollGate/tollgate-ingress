@@ -1,0 +1,30 @@
+table inet node_bond {
+	set local_nets {
+		type ipv4_addr
+		flags interval
+		elements = { {{ node_bond_tproxy_exclude | join(', ') }} }
+	}
+
+	set server_ips {
+		type ipv4_addr
+		flags interval
+		elements = { {{ node_bond_server_ips | join(', ') }} }
+	}
+
+	# Local applications: redirect TCP output into ss-redir.
+	chain output {
+		type nat hook output priority -100; policy accept;
+		ip daddr @local_nets return
+		ip daddr @server_ips return
+		meta l4proto tcp redirect to :{{ node_bond_tproxy_port }}
+	}
+
+	# Forwarded TCP (a laptop sharing its connection or a router LAN).
+	# The mark routes the intercepted packet back to the local socket.
+	chain prerouting {
+		type filter hook prerouting priority mangle; policy accept;
+		ip daddr @local_nets return
+		ip daddr @server_ips return
+		meta l4proto tcp meta mark set {{ node_bond_tproxy_mark }} tproxy to :{{ node_bond_tproxy_port }}
+	}
+}
