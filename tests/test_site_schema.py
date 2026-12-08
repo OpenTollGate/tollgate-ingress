@@ -84,7 +84,7 @@ def test_render_hermes_writes_the_expected_files(tmp_path):
     jobs = {job["job_name"]: job for job in scrape["scrape_configs"]}
     assert set(jobs) == {"mt6000", "vps", "node"}
     target = jobs["mt6000"]["static_configs"][0]["targets"][0]
-    assert target == "[fd36:3c0f:d6f:8029:ea50:958b:672e:bb0]:9101"
+    assert target == "127.0.0.1:19101"
     assert jobs["vps"]["static_configs"][0]["targets"] == ["127.0.0.1:19100"]
     assert jobs["node"]["static_configs"][0]["targets"] == ["127.0.0.1:9190"]
 
@@ -115,6 +115,9 @@ def test_render_hermes_writes_the_expected_files(tmp_path):
     assert group_vars["obs_vps_user"] == "hermes-deploy"
     assert group_vars["obs_grafana_root_url"] == "http://bond.orangesync.tech"
     assert group_vars["obs_anonymous_viewer"] is True
+    assert group_vars["obs_mt6000_tunnel_enabled"] is True
+    assert group_vars["obs_mt6000_tunnel_port"] == 2222
+    assert group_vars["obs_mt6000_tunnel_local_port"] == 19101
     assert group_vars["obs_allowed_sources"] == [
         "fd79:f451:67b1:8084:2b2a:5b1e:9110:26d0"
     ]

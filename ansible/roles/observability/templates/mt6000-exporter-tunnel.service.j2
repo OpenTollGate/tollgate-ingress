@@ -1,0 +1,20 @@
+[Unit]
+Description=SSH tunnel to the MT6000 exporter on the bond-exporter node
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User={{ obs_tunnel_user | default('debian') }}
+ExecStart=/usr/bin/ssh -N -p {{ obs_mt6000_tunnel_port }} \
+  -o BatchMode=yes -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+  -o StrictHostKeyChecking=accept-new \
+  -o UserKnownHostsFile=/home/{{ obs_tunnel_user | default('debian') }}/.ssh/known_hosts \
+  -i {{ obs_mt6000_tunnel_key }} \
+  -L 127.0.0.1:{{ obs_mt6000_tunnel_local_port }}:{{ obs_mt6000_tunnel_remote_host }}:{{ obs_mt6000_tunnel_remote_port }} \
+  {{ obs_mt6000_tunnel_user }}@{{ obs_mt6000_tunnel_host }}
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

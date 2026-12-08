@@ -157,6 +157,20 @@
         "mt6000_exporter_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
         "vps_exporter_tunnel_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
         "node_exporter_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "mt6000_tunnel": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "host": { "type": "string" },
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "user": { "type": "string" },
+            "key": { "type": "string" },
+            "remote_host": { "type": "string" },
+            "local_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "remote_port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+          }
+        },
         "tls_pending_until": { "type": "string" }
       }
     },
