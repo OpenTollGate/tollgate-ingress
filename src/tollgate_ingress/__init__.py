@@ -16,6 +16,7 @@ from .agent import (
 from .allocator import Conflict, LeaseAllocator, LeaseError, NoPortAvailable, NotFound
 from .apply import ApplyResult, DataPlaneError, NftablesApplier
 from .cashu import CashuGateway, CashuResult, MemoryCashu, SettlementManager
+from .counters import CounterReader, LeaseCounter, parse_nft_json
 from .commerce import (
     CommitManager,
     CommitRequest,
@@ -86,6 +87,7 @@ __all__ = [
     "CommitManager",
     "CommitRequest",
     "CommerceError",
+    "CounterReader",
     "Conflict",
     "DataPlaneError",
     "DeSecDns",
@@ -103,6 +105,7 @@ __all__ = [
     "JsonFileDns",
     "Lease",
     "LeaseAllocator",
+    "LeaseCounter",
     "LeaseError",
     "LeaseState",
     "MemoryDns",
@@ -140,6 +143,7 @@ __all__ = [
     "WireGuardPeer",
     "from_iso",
     "make_forward_plan",
+    "parse_nft_json",
     "render_fips_forward",
     "render_forward",
     "render_nftables",

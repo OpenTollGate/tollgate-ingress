@@ -7,11 +7,11 @@ OpenWrt.
 Status: **`node_bond` + control-plane lease/DNS/quote/commit/meter/receipt core,
 atomic multi-leg commit, HTTP API, Cloudflare/deSEC adapters, endpoint
 health/selection, provider groups/VIPs, the Cashu settlement boundary, the
-ingress agent/synthetic probe, the nftables forward renderer/applier, the
-WireGuard/FIPS profile renderers, and the MCP stdio server implemented
-(2026-12-08).** The FIPS/WireGuard data-plane drivers and a real Cashu mint
-adapter are designed in [`docs/PLAN.md`](docs/PLAN.md) and tracked there as
-checklist items.
+ingress agent/synthetic probe, the nftables forward renderer/applier, nftables
+counter export, the WireGuard/FIPS profile renderers, and the MCP stdio server
+implemented (2026-12-08).** The FIPS/WireGuard data-plane drivers and a real
+Cashu mint adapter are designed in [`docs/PLAN.md`](docs/PLAN.md) and tracked
+there as checklist items.
 
 ## What is here
 
@@ -129,13 +129,15 @@ and the DNS projection of that lease.
 - `WireGuardPeer` / `render_wireguard_peer` / `render_fips_forward` — profile
   renderers for WireGuard peers and FIPS targets.
 - `NftablesApplier` — write, validate, apply and remove the rendered ruleset.
+- `CounterReader` — read `nft -j` counters and record per-lease ingress usage.
 - `mcp-serve` — MCP stdio server exposing the control-plane actions.
 - CLI — `provider-add`, `service-add`, `lease-allocate`, `lease-list`,
   `lease-release`, `lease-renew`, `quote-create`, `commit-create`,
   `meter-record`, `receipt-create`, `endpoint-add`, `endpoint-select`,
   `group-add`, `vip-add`, `group-select`, `group-settlement`, `tunnel-add`,
   `tunnel-reconcile`, `synthetic-probe`, `forward-render`, `forward-apply`,
-  `wireguard-peer-render`, `fips-forward-render`, `mcp-serve`, `dns-reconcile`.
+  `counter-sync`, `wireguard-peer-render`, `fips-forward-render`, `mcp-serve`,
+  `dns-reconcile`.
 
 ```sh
 python3 -m pip install -e .
