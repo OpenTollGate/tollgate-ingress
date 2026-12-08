@@ -68,7 +68,8 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   server, a probe systemd timer/alert wrapper, the FIPS route applier,
   MicroVpn/Shc allocation adapters, a Cashu command gateway, a test-only fake
   mint/wallet deployment, a pinned Python 3.12 native Cashu wallet container,
-  and a public-ingress dogfood on `hermes-nvme`; 120 tests (+1 privileged nft
+  a public-ingress dogfood on `hermes-nvme`, and a real two-subflow
+  `node_bond` measurement against the OMR server; 120 tests (+1 privileged nft
   skip, +1 docker-gated wallet skip) in `src/tollgate_ingress` and `tests/`;
   documented in `docs/CONTROL-PLANE.md`, `docs/INGRESS-AGENT.md`,
   `docs/DATAPLANE.md`, `docs/PROFILES.md`, `docs/ADAPTERS.md`,
@@ -80,11 +81,18 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
 - Verified on x280 (Ubuntu 24.04, MPTCP on): two endpoints and per-source rules,
   main default unchanged, teardown clean. MT6000: supervisor syntax and
   read-only status.
-- ConWrt `port-forward` PR #1058 merged as `69e03e77` on `master`.
+- ConWrt `port-forward` PR #1058 merged as `69e03e77` on `master`;
+  `paid-ingress` + AAAA DDNS PR #1059 open.
+- Real `node_bond` measurement on cobrador -> OMR `167.235.218.44:65101`:
+  two MPTCP subflows established (token `ba3a51e9`), 20 MB proxied transfer
+  8.76 MB/s vs 6.52 MB/s direct. The paths share the house upstream, so this is
+  not a 2x aggregation proof.
+- `tg-mptcp-server` `tollgate_provider` role (advisory, no billing) PR #1 open.
+- OMR Shadowsocks libev 65101 key rotated after an accidental print; MT6000
+  uses shadowsocks-rust 65280 and stayed up.
 - Not yet applied to the fleet with a real paid server; FIPS/WireGuard ingress,
   a funded Cashu mint with a NUT-03 swap call, and billing are still pending.
-  The two-uplink `node_bond` bench on x280 is blocked while that host is
-  unreachable/asleep.
+  The E2-R two-independent-uplink bench is still pending (x280 asleep).
 
 ## Current models (what exists)
 
@@ -643,20 +651,31 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] **P1** Funded Cashu mint + NUT-03 swap call (the native wallet container
       is done; it currently checks proofs but cannot redeem them).
 - [ ] **P1** L402 packages/top-ups.
-- [ ] **P1** Apply `node_bond` on x280/MT6000 with a real paid server; measure
-      subflows; run it twice for hardware idempotency.
+- [x] **P1** Real `node_bond` measurement against the OMR server: two subflows,
+      MPTCP token, 20 MB transfer, cleanup.
+- [ ] **P1** Repeat the `node_bond` measurement on x280/MT6000 with two
+      independent uplinks; run it twice for hardware idempotency.
 - [x] **P2** ConWrt `port-forward` use case + ops/registry tests (PR #1058).
 - [x] **P2** ConWrt `port-forward` merged as `69e03e77`.
 - [ ] **P2** ConWrt `port-forward` hardware apply.
-- [ ] **P2** ConWrt `ddns.py` AAAA/IPv6, TTL, and direct-ingress mode.
-- [ ] **P2** ConWrt `paid_ingress` preset and lease-semantics alignment.
+- [x] **P2** ConWrt `ddns.py` AAAA/IPv6 and direct/non-default WAN interface
+      (`ip_version`, `ip_network`). DNS TTL is provider-side; ddns-scripts does
+      not manage it.
+- [x] **P2** ConWrt `paid-ingress` preset: port forward + DDNS + procd lease
+      agent polling `GET /v1/leases/{id}`, fail-open on fetch errors.
+- [ ] **P2** ConWrt `paid-ingress` hardware apply with a live control plane.
+- [x] **P2** OMR Shadowsocks 65101 key rotated after accidental exposure;
+      configs mode 0600; router unaffected.
 - [ ] **P2** Permanent ingress deployment on a dedicated host with DNS/TLS and
       a Cashu package.
 - [ ] **P2** Per-port/per-service accounting breakdown.
 - [ ] **P2** FIPS ingress PR in `fips-exit-gate`; no FIPS core change.
 - [ ] **P2** Micro-vpn/SHC provider API integration.
-- [ ] **P2** `tg-mptcp-server` paid-provider role: per-lease credentials,
-      Role B/peer identity, Cashu settlement; E2-R gate.
+- [x] **P2** `tg-mptcp-server` `tollgate_provider` role: `bonding` service
+      registration, heartbeat, per-client meter deltas, Cashu advertised,
+      advisory by default (PR #1).
+- [ ] **P2** `tg-mptcp-server` billing mode after E2-R green; per-lease
+      credentials and Role B/peer identity.
 - [ ] **P2** MCP network transport/auth if needed.
 - [ ] **P2** DuckDNS adapter if that provider is needed.
 - [ ] **P3** Dogfood a VPS public port with a Cashu package; measure.

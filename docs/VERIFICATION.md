@@ -109,6 +109,59 @@ ip -6 route del fd00::1/128 dev fips0
 
 The route disappeared after the remove command.
 
+### Real `node_bond` measurement against the OMR server
+
+Client: `cobrador`, dual-homed:
+
+- `wlp58s0` `192.168.2.121` (direct path, public egress `80.187.86.21`)
+- `enp0s31f6` `192.168.50.200` (house path; egress is NATed through the OMR
+  tunnel)
+
+Server: OMR VPS `167.235.218.44:65101`, `ss-server --mptcp` (Shadowsocks
+libev), ACL whitelist includes `80.187.86.21`.
+
+Client setup:
+
+```text
+ip mptcp limits set subflow 2 add_addr_accepted 2
+ip mptcp endpoint add 192.168.2.121 dev wlp58s0 subflow
+ss-local -c /tmp/omr-ss-local.json --mptcp   # local SOCKS on 127.0.0.1:1080
+```
+
+MPTCP monitor during a 20 MB transfer:
+
+```text
+[ CREATED]      token=ba3a51e9 remid=0 locid=0
+                saddr4=192.168.2.121 daddr4=167.235.218.44 sport=34732 dport=65101
+[ ESTABLISHED]  token=ba3a51e9
+[ ANNOUNCED]    token=ba3a51e9 remid=2 daddr6=2a01:4f8:c01e:f62::1 dport=65101
+[ SF_ESTABLISHED] token=ba3a51e9 remid=0 locid=27
+                saddr4=192.168.50.200 daddr4=167.235.218.44 sport=36859 dport=65101
+                backup=0 ifindex=2
+[ CLOSED]       token=ba3a51e9
+```
+
+`ss -Mti` showed the MPTCP socket carrying `tcp-ulp-mptcp` and
+`token:.../ba3a51e9`.
+
+Throughput (same Cloudflare 20 MB URL):
+
+```text
+proxied via OMR: 8,756,820 bytes/s  HTTP 200
+direct via wlp58s0: 6,522,419 bytes/s  HTTP 200
+```
+
+Egress through the proxy was `2a01:4f8:c01e:f62::1` (the OMR VPS).
+
+Cleanup: `ss-local` stopped, client config and logs removed, the temporary
+`wlp58s0` endpoints (ids 28/29) deleted, and `ip mptcp limits` restored to
+`subflows 8 add_addr_accepted 0`. The original `enp0s31f6` endpoint (id 27) was
+kept.
+
+**Limit:** the two paths share the house upstream (the `enp0s31f6` path is
+NATed through OMR), so this is a real two-subflow measurement, not a proof of
+2x aggregation. The E2-R two-independent-uplink bench is still pending.
+
 ### Limit
 
 This is an isolated container netns, not the fleet ingress host. It proves the
