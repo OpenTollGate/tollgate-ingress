@@ -3,6 +3,7 @@ all:
     cashu_hosts:
       hosts:
         hermes-nvme:
-          ansible_host: hermes-nvme
+          # Public address is the reliable path; the .fips ULA is intermittent.
+          ansible_host: 23.182.128.219
           ansible_user: debian
           ansible_python_interpreter: /usr/bin/python3

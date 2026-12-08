@@ -66,23 +66,25 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   nftables forward renderer (IPv4/IPv6), nftables applier, nftables counter
   export, WireGuard/FIPS profile renderers, WireGuard peer applier, MCP stdio
   server, a probe systemd timer/alert wrapper, the FIPS route applier,
-  MicroVpn/Shc allocation adapters, a Cashu command gateway, and a test-only
-  fake mint/wallet deployment on `hermes-nvme`, and a public-ingress dogfood
-  on that host; 116 tests (+1 privileged nft skip) in
-  `src/tollgate_ingress` and `tests/`; documented in
-  `docs/CONTROL-PLANE.md`, `docs/INGRESS-AGENT.md`, `docs/DATAPLANE.md`,
-  `docs/PROFILES.md`, `docs/ADAPTERS.md`, `docs/CASHU.md`,
-  `docs/OMR-TOKEN-ROTATION.md`, `docs/MCP.md` and `docs/VERIFICATION.md`.
+  MicroVpn/Shc allocation adapters, a Cashu command gateway, a test-only fake
+  mint/wallet deployment, a pinned Python 3.12 native Cashu wallet container,
+  and a public-ingress dogfood on `hermes-nvme`; 120 tests (+1 privileged nft
+  skip, +1 docker-gated wallet skip) in `src/tollgate_ingress` and `tests/`;
+  documented in `docs/CONTROL-PLANE.md`, `docs/INGRESS-AGENT.md`,
+  `docs/DATAPLANE.md`, `docs/PROFILES.md`, `docs/ADAPTERS.md`,
+  `docs/CASHU.md`, `docs/OMR-TOKEN-ROTATION.md`, `docs/MCP.md` and
+  `docs/VERIFICATION.md`.
 - `node_bond` TUN/TPROXY mode: `ss-redir`, nftables output redirect, forwarded
   TPROXY, fwmark/local route, server/local-subnet exclusions, and
   `nft -c` validation; documented in `docs/NODE-BOND.md`.
 - Verified on x280 (Ubuntu 24.04, MPTCP on): two endpoints and per-source rules,
   main default unchanged, teardown clean. MT6000: supervisor syntax and
   read-only status.
-- ConWrt `port-forward` PR #1058 open (upstream is read-only for this account;
-  awaiting review).
+- ConWrt `port-forward` PR #1058 merged as `69e03e77` on `master`.
 - Not yet applied to the fleet with a real paid server; FIPS/WireGuard ingress,
-  a real Cashu mint adapter, and billing are still pending.
+  a funded Cashu mint with a NUT-03 swap call, and billing are still pending.
+  The two-uplink `node_bond` bench on x280 is blocked while that host is
+  unreachable/asleep.
 
 ## Current models (what exists)
 
@@ -629,6 +631,8 @@ Create the repo (org admin confirmed; does not exist yet) and build:
       remains blocked on a mint endpoint and buildable library.
 - [x] Test-only fake Cashu mint + wallet deployed on `hermes-nvme`; end-to-end
       receipt settlement verified.
+- [x] Native Cashu wallet container (`python:3.12`, `cashu==0.16.5`) built,
+      deployed on `hermes-nvme`, mint-pinned, and used for a settled receipt.
 - [x] Public ingress dogfood on `hermes-nvme`: external HTTP 200, ingress/egress
       counters, full cleanup.
 - [x] OMR admin JWT rotated; router token updated; tunnel stayed up.
@@ -636,11 +640,14 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 
 ### Next (unblocked, in order)
 
-- [ ] **P1** Real Cashu mint adapter and L402 packages/top-ups.
+- [ ] **P1** Funded Cashu mint + NUT-03 swap call (the native wallet container
+      is done; it currently checks proofs but cannot redeem them).
+- [ ] **P1** L402 packages/top-ups.
 - [ ] **P1** Apply `node_bond` on x280/MT6000 with a real paid server; measure
       subflows; run it twice for hardware idempotency.
 - [x] **P2** ConWrt `port-forward` use case + ops/registry tests (PR #1058).
-- [ ] **P2** ConWrt `port-forward` merge and hardware apply.
+- [x] **P2** ConWrt `port-forward` merged as `69e03e77`.
+- [ ] **P2** ConWrt `port-forward` hardware apply.
 - [ ] **P2** ConWrt `ddns.py` AAAA/IPv6, TTL, and direct-ingress mode.
 - [ ] **P2** ConWrt `paid_ingress` preset and lease-semantics alignment.
 - [ ] **P2** Permanent ingress deployment on a dedicated host with DNS/TLS and
