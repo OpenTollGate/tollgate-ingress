@@ -1,0 +1,18 @@
+[Unit]
+Description=SSH tunnel to VPS node_exporter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=debian
+ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+  -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/home/debian/.ssh/known_hosts \
+  -i {{ obs_vps_ssh_key }} -p {{ obs_vps_ssh_port }} \
+  -L 127.0.0.1:{{ obs_vps_exporter_local_port }}:127.0.0.1:{{ obs_vps_exporter_remote_port }} \
+  {{ obs_vps_user }}@{{ obs_vps_host }}
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

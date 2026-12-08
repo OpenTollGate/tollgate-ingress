@@ -1,0 +1,207 @@
+---
+- name: Ensure the observability directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ obs_stack_dir }}"
+    - "{{ obs_stack_dir }}/grafana"
+    - "{{ obs_stack_dir }}/grafana/provisioning"
+    - "{{ obs_stack_dir }}/grafana/provisioning/datasources"
+    - "{{ obs_stack_dir }}/grafana/provisioning/dashboards"
+    - "{{ obs_stack_dir }}/grafana/provisioning/dashboards/json"
+    - "{{ obs_data_dir }}"
+
+- name: Ensure the VictoriaMetrics data directory exists
+  ansible.builtin.file:
+    path: "{{ obs_data_dir }}/victoriametrics"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Grafana runs as UID 472. A root-owned data dir makes its SQLite DB read-only
+# and breaks both dashboard provisioning and login. Chown only the top-level
+# directory; recursing over plugins on every converge is slow and unnecessary.
+- name: Ensure the Grafana data directory is writable by Grafana
+  ansible.builtin.file:
+    path: "{{ obs_data_dir }}/grafana"
+    state: directory
+    owner: "472"
+    group: "472"
+    mode: "0755"
+  register: obs_grafana_data
+
+- name: Restart Grafana after a data-dir ownership repair
+  ansible.builtin.command: docker restart observability-grafana-1
+  when: obs_grafana_data.changed
+  changed_when: true
+
+- name: Install the compose definition
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: "{{ obs_stack_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Render the compose environment
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ obs_stack_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install the VictoriaMetrics scrape list
+  ansible.builtin.template:
+    src: scrape.yml.j2
+    dest: "{{ obs_stack_dir }}/scrape.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: obs_scrape_copy
+
+- name: Install the Grafana datasource
+  ansible.builtin.copy:
+    src: grafana/provisioning/datasources/victoriametrics.yml
+    dest: "{{ obs_stack_dir }}/grafana/provisioning/datasources/victoriametrics.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: obs_datasource_copy
+
+- name: Install the Grafana dashboard provider
+  ansible.builtin.copy:
+    src: grafana/provisioning/dashboards/fleet.yml
+    dest: "{{ obs_stack_dir }}/grafana/provisioning/dashboards/fleet.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install the fleet dashboards
+  ansible.builtin.copy:
+    src: "grafana/provisioning/dashboards/json/"
+    dest: "{{ obs_stack_dir }}/grafana/provisioning/dashboards/json/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+
+- name: Create the Grafana admin password once
+  ansible.builtin.shell: |
+    umask 027
+    openssl rand -base64 24 > "{{ obs_grafana_admin_password_file }}"
+  args:
+    creates: "{{ obs_grafana_admin_password_file }}"
+  no_log: true
+
+- name: Ensure the Grafana admin password is root-only
+  ansible.builtin.file:
+    path: "{{ obs_grafana_admin_password_file }}"
+    owner: root
+    group: root
+    mode: "0640"
+
+- name: Install the FIPS ingress allow rule for Grafana
+  ansible.builtin.template:
+    src: 50-grafana-fips.nft.j2
+    dest: /etc/fips/fips.d/50-observability-grafana.nft
+    owner: root
+    group: root
+    mode: "0644"
+  when: obs_allowed_sources | length > 0
+
+- name: Read the live FIPS ingress chain
+  ansible.builtin.command: nft list chain inet fips inbound
+  register: grafana_fips_inbound
+  changed_when: false
+  when: obs_allowed_sources | length > 0
+
+- name: Allow Grafana on the live FIPS ingress chain
+  ansible.builtin.command: >-
+    nft insert rule inet fips inbound
+    ip6 saddr {{ item }}/128
+    tcp dport 3000 ct state new accept
+  loop: "{{ obs_allowed_sources }}"
+  when:
+    - obs_allowed_sources | length > 0
+    - item not in grafana_fips_inbound.stdout
+
+- name: Install the VPS node_exporter tunnel
+  ansible.builtin.template:
+    src: vps-node-exporter-tunnel.service.j2
+    dest: /etc/systemd/system/vps-node-exporter-tunnel.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: obs_vps_tunnel_unit
+
+- name: Enable the VPS node_exporter tunnel
+  ansible.builtin.systemd:
+    name: vps-node-exporter-tunnel
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Restart the VPS exporter tunnel after an update
+  ansible.builtin.systemd:
+    name: vps-node-exporter-tunnel
+    state: restarted
+  when: obs_vps_tunnel_unit.changed
+
+- name: Wait for the VPS exporter tunnel
+  ansible.builtin.shell: |
+    set -e
+    for i in $(seq 1 30); do
+      ss -lntp 2>/dev/null | grep -q ':{{ obs_vps_exporter_local_port }}' && exit 0
+      sleep 2
+    done
+    exit 1
+  changed_when: false
+
+- name: Converge the observability stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ obs_stack_dir }}"
+    state: present
+    pull: missing
+    remove_orphans: true
+  register: obs_compose
+
+- name: Restart Grafana when the datasource changes
+  ansible.builtin.command: docker restart observability-grafana-1
+  when: obs_datasource_copy.changed
+  changed_when: true
+
+- name: Reload VictoriaMetrics when the scrape list changes
+  ansible.builtin.command: docker restart observability-victoriametrics-1
+  when: obs_scrape_copy.changed
+  changed_when: true
+
+- name: Wait for VictoriaMetrics
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ obs_vm_port }}/health"
+    status_code: 200
+  register: obs_vm_health
+  retries: 24
+  delay: 5
+  until: obs_vm_health.status == 200
+
+- name: Wait for Grafana
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ obs_grafana_port }}/api/health"
+    status_code: 200
+  register: obs_grafana_health
+  retries: 24
+  delay: 5
+  until: obs_grafana_health.status == 200
+
+- name: Report the observability endpoints
+  ansible.builtin.debug:
+    msg:
+      - "VictoriaMetrics: http://127.0.0.1:{{ obs_vm_port }}"
+      - "Grafana: {{ obs_grafana_root_url }}"
+      - "Scrape jobs: {{ obs_scrape_config.scrape_configs | default([]) | map(attribute='job_name') | join(', ') }}"

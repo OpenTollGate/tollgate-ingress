@@ -1,0 +1,10 @@
+---
+# Generic observability stack: VictoriaMetrics + Grafana + provisioned dashboards.
+#
+# All site-specific values arrive from `tollgate-ingress site render` as group
+# vars (obs_scrape_config, obs_allowed_sources, obs_grafana_root_url, ...).
+- name: Observability stack
+  hosts: observability
+  become: true
+  roles:
+    - observability

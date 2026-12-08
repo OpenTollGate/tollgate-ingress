@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
+import sys
 from dataclasses import asdict
 from datetime import datetime
 from enum import Enum
@@ -324,11 +325,51 @@ def build_parser() -> argparse.ArgumentParser:
     dns.add_argument("--ttl", type=int, default=60)
     dns.add_argument("--grace", type=int, default=300)
 
+    site_validate = commands.add_parser(
+        "site-validate", help="validate a site document"
+    )
+    site_validate.add_argument("--site", required=True)
+
+    site_render = commands.add_parser(
+        "site-render", help="render a site document to deployable files"
+    )
+    site_render.add_argument("--site", required=True)
+    site_render.add_argument("--out", required=True)
+
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    # The site commands are pure file operations; they must not create a DB.
+    if args.command in {"site-validate", "site-render"}:
+        from .site import SiteError, load_site, render_site
+
+        try:
+            site = load_site(args.site)
+            if args.command == "site-validate":
+                _json(
+                    {
+                        "site": args.site,
+                        "name": site["metadata"]["name"],
+                        "valid": True,
+                    }
+                )
+                return 0
+            files = render_site(site, args.out)
+        except SiteError as exc:
+            print(f"site error: {exc}", file=sys.stderr)
+            return 2
+        _json(
+            {
+                "site": args.site,
+                "out": args.out,
+                "files": {name: str(path) for name, path in sorted(files.items())},
+            }
+        )
+        return 0
+
     store = Store(args.db)
     try:
         store.initialize()

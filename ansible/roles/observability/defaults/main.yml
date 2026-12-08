@@ -1,0 +1,44 @@
+---
+# 89-observability — VictoriaMetrics + Grafana on hermes-nvme.
+#
+# The stack is loopback-bound: access is via `make obs-dashboard` (SSH tunnel),
+# never a public listener. The admin password is a root-only host file, not a
+# rendered template and not a git value.
+obs_compose_project: observability
+obs_stack_dir: /opt/observability
+obs_data_dir: /opt/observability/data
+obs_bind_address: 127.0.0.1
+
+obs_vm_image: docker.io/victoriametrics/victoria-metrics
+obs_vm_image_tag: v1.157.0
+obs_vm_image_digest: sha256:322a7a92fdcc269280e9c38af94c83bc76827a31b792acbc60e44394e7f29c20
+obs_vm_port: 8428
+obs_vm_retention: 90d
+obs_vm_memory_allowed_bytes: 251658240
+obs_vm_mem_limit: 512m
+
+obs_grafana_image: docker.io/grafana/grafana:13.0.14
+obs_grafana_port: 3000
+obs_grafana_mem_limit: 640m
+
+obs_node_exporter_image: docker.io/prom/node-exporter:v1.13.1
+obs_node_exporter_port: 9100
+obs_node_exporter_host_port: 9190
+obs_node_exporter_mem_limit: 64m
+
+obs_grafana_admin_password_file: /opt/observability/grafana_admin_password
+
+# Site-rendered inputs (group_vars from `tollgate-ingress site render`).
+obs_allowed_sources: []
+obs_anonymous_viewer: true
+obs_grafana_root_url: "http://127.0.0.1:3000"
+obs_scrape_config: {}
+obs_scrape_interval: 30s
+obs_scrape_timeout: 10s
+
+obs_vps_host: 167.235.218.44
+obs_vps_ssh_port: 65222
+obs_vps_user: hermes-deploy
+obs_vps_ssh_key: /home/debian/.ssh/id_fleet
+obs_vps_exporter_local_port: 19100
+obs_vps_exporter_remote_port: 9100

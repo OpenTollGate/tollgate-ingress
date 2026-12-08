@@ -6,6 +6,12 @@ all:
     router:
       ansible_host: 192.0.2.1
       ansible_user: root
+  children:
+    observability:
+      hosts:
+        obs:
+          ansible_host: 192.0.2.50
+          ansible_user: debian
   vars:
     ansible_python_interpreter: /usr/bin/python3
     # node_bond_server_host: "mptcp.example.net"
