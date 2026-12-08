@@ -28,7 +28,7 @@ one wire trying to do everything.
 
 ## The split: a core and profiles
 
-[Proposal #60](https://github.com/OpenTollGate/tollgate/pull/60) splits TollGate
+[Proposal #67](https://github.com/OpenTollGate/tollgate/pull/67) splits TollGate
 into a transport-independent core — identity, provider, service, endpoint,
 lease, quote/commit, meter, receipt, admission, discovery — and profiles:
 
@@ -40,7 +40,7 @@ profile. Nothing is removed.
 
 ## Port leases
 
-[Proposal #61](https://github.com/OpenTollGate/tollgate/pull/61) adds the missing
+[Proposal #65](https://github.com/OpenTollGate/tollgate/pull/65) adds the missing
 object: public IP + protocol + port/range + target + expiry + quota + DNS/TLS +
 health, unique per `(public_ip, protocol, port/range)`. The default is **shared
 IP + per-forward leases**; dedicated IPs are a premium tier. That replaces
@@ -120,8 +120,9 @@ core plus profiles can.
 
 - Plan and checklist:
   [`docs/PLAN.md`](https://github.com/OpenTollGate/tollgate-ingress/blob/main/docs/PLAN.md)
-- Protocol: [#60](https://github.com/OpenTollGate/tollgate/pull/60),
-  [#61](https://github.com/OpenTollGate/tollgate/pull/61)
+- Protocol drafts: [#67](https://github.com/OpenTollGate/tollgate/pull/67),
+  [#65](https://github.com/OpenTollGate/tollgate/pull/65),
+  [#66](https://github.com/OpenTollGate/tollgate/pull/66)
 - Node role:
   [`node_bond`](https://github.com/OpenTollGate/tollgate-ingress/tree/main/ansible/roles/node_bond)
 - Bonding server:
