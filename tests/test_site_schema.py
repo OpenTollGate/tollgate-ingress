@@ -90,6 +90,7 @@ def test_render_hermes_writes_the_expected_files(tmp_path):
     assert jobs["ingress"]["static_configs"][0]["targets"] == ["127.0.0.1:9102"]
 
     caddy = files["caddy"].read_text()
+    assert "http://bond.orangesync.tech {" in caddy
     assert "bond.orangesync.tech {" in caddy
     assert "Strict-Transport-Security" in caddy
     assert "reverse_proxy 127.0.0.1:3000" in caddy

@@ -751,38 +751,50 @@ def _render_caddy(*, byname: dict[str, dict[str, Any]], obs: dict[str, Any]) -> 
             f"{access!r}.\n"
         )
 
-    address = f"http://{hostname}" if access == "public-http" else hostname
     blocked = (
         "/login /login/* /logout /logout/* /admin /admin/* "
         "/api/login /api/admin /api/admin/* /api/signup "
         "/api/user/password /api/user/using/*"
     )
-    header = [
-        '\t\tX-Content-Type-Options "nosniff"',
-        '\t\tReferrer-Policy "strict-origin-when-cross-origin"',
-        "\t\t-Server",
-    ]
+
+    def _site(address: str, hsts: bool) -> list[str]:
+        header = [
+            '\t\tX-Content-Type-Options "nosniff"',
+            '\t\tReferrer-Policy "strict-origin-when-cross-origin"',
+            "\t\t-Server",
+        ]
+        if hsts:
+            header.insert(
+                0,
+                '\t\tStrict-Transport-Security '
+                '"max-age=31536000; includeSubDomains"',
+            )
+        return [
+            f"{address} {{",
+            "\tencode gzip",
+            f"\t@blocked path {blocked}",
+            "\thandle @blocked {",
+            "\t\trespond 404",
+            "\t}",
+            "\thandle {",
+            f"\t\treverse_proxy {upstream}",
+            "\t}",
+            "\theader {",
+            *header,
+            "\t}",
+            "}",
+            "",
+        ]
+
+    lines = ["# Rendered by tollgate-ingress site render. Do not edit by hand."]
     if access == "public-tls":
-        header.insert(
-            0, '\t\tStrict-Transport-Security "max-age=31536000; includeSubDomains"'
-        )
-    lines = [
-        "# Rendered by tollgate-ingress site render. Do not edit by hand.",
-        f"{address} {{",
-        "\tencode gzip",
-        f"\t@blocked path {blocked}",
-        "\thandle @blocked {",
-        "\t\trespond 404",
-        "\t}",
-        "\thandle {",
-        f"\t\treverse_proxy {upstream}",
-        "\t}",
-        "\theader {",
-        *header,
-        "\t}",
-        "}",
-        "",
-    ]
+        # Keep an explicit HTTP companion: the endpoint is non-sensitive and
+        # the contract expects both schemes to answer. The HTTPS block carries
+        # HSTS and is the canonical URL.
+        lines.extend(_site(f"http://{hostname}", hsts=False))
+        lines.extend(_site(hostname, hsts=True))
+    else:
+        lines.extend(_site(f"http://{hostname}", hsts=False))
     return "\n".join(lines)
 
 
