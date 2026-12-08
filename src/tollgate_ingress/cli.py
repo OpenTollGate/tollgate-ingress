@@ -32,6 +32,7 @@ from .commerce import (
     QuoteManager,
     ReceiptManager,
 )
+from .dataplane import render_forward
 from .dns import DnsReconciler, JsonFileDns
 from .groups import GROUP_TIERS, VIP_KINDS, GroupSelector
 from .health import EndpointSelector, HttpProbe
@@ -230,6 +231,13 @@ def build_parser() -> argparse.ArgumentParser:
     synthetic.add_argument("--service", required=True)
     synthetic.add_argument("--url-template", default="https://{host}/")
     synthetic.add_argument("--timeout", type=float, default=5.0)
+
+    forward = commands.add_parser("forward-render", help="render a lease to nftables")
+    forward.add_argument("--lease", required=True)
+    forward.add_argument("--target", required=True)
+    forward.add_argument("--target-port", type=int)
+    forward.add_argument("--target-port-end", type=int)
+    forward.add_argument("--table", default="tollgate_ingress")
 
     meter = commands.add_parser("meter-record", help="record directional usage")
     meter.add_argument("--lease", required=True)
@@ -530,6 +538,22 @@ def main(argv: list[str] | None = None) -> int:
             )
             _json({"healthy": healthy})
             return 0 if healthy else 1
+
+        if args.command == "forward-render":
+            lease = store.get_lease(args.lease)
+            if lease is None:
+                raise NotFound(f"lease not found: {args.lease}")
+            print(
+                render_forward(
+                    lease,
+                    args.target,
+                    target_port=args.target_port,
+                    target_port_end=args.target_port_end,
+                    table=args.table,
+                ),
+                end="",
+            )
+            return 0
 
         if args.command == "meter-record":
             meter = MeterStore(store).record(

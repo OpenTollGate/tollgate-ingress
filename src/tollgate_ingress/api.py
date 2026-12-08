@@ -16,7 +16,7 @@ from typing import Any, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from .allocator import Conflict, LeaseAllocator, LeaseError, NoPortAvailable, NotFound
@@ -31,6 +31,7 @@ from .commerce import (
     QuoteNotOpen,
     ReceiptManager,
 )
+from .dataplane import render_forward
 from .dns import DnsProvider, DnsReconciler, MemoryDns
 from .groups import GroupSelector
 from .health import EndpointSelector
@@ -420,6 +421,28 @@ def create_app(
     @app.delete("/v1/leases/{lease_id}")
     def release(lease_id: str) -> Any:
         return _out(LeaseAllocator(store).release(lease_id))
+
+    @app.get(
+        "/v1/leases/{lease_id}/forward",
+        response_class=PlainTextResponse,
+    )
+    def render_lease_forward(
+        lease_id: str,
+        target: str,
+        target_port: int | None = None,
+        target_port_end: int | None = None,
+        table: str = "tollgate_ingress",
+    ) -> str:
+        lease = store.get_lease(lease_id)
+        if lease is None:
+            raise NotFound(f"lease not found: {lease_id}")
+        return render_forward(
+            lease,
+            target,
+            target_port=target_port,
+            target_port_end=target_port_end,
+            table=table,
+        )
 
     @app.get("/v1/leases/{lease_id}/meters")
     def list_meters(lease_id: str) -> list[Any]:

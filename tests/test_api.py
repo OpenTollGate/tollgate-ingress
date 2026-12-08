@@ -336,6 +336,25 @@ def test_tunnel_api(client: TestClient) -> None:
     assert [tunnel["id"] for tunnel in listed.json()] == ["t1"]
 
 
+def test_forward_api(client: TestClient) -> None:
+    quote_id = _seed(client)
+    commit = client.post(
+        "/v1/commits",
+        json={
+            "quote_id": quote_id,
+            "payer_id": "npub1test",
+            "idempotency_key": "forward-1",
+        },
+    ).json()
+    lease_id = commit["leases"][0]["id"]
+    response = client.get(
+        f"/v1/leases/{lease_id}/forward",
+        params={"target": "10.0.0.2", "target_port": 8080},
+    )
+    assert response.status_code == 200
+    assert "dnat to 10.0.0.2:8080" in response.text
+
+
 def test_api_errors(client: TestClient) -> None:
     assert client.get("/v1/quotes/missing").status_code == 404
     quote_id = _seed(client)
