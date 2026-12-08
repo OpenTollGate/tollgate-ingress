@@ -25,11 +25,13 @@ from .models import (
     MeterDirection,
     Protocol,
     Provider,
+    ProviderGroup,
     Quote,
     QuoteState,
     Receipt,
     Service,
     ServiceType,
+    Vip,
     from_iso,
     to_iso,
     utcnow,
@@ -44,6 +46,25 @@ CREATE TABLE IF NOT EXISTS providers (
     jurisdiction TEXT NOT NULL DEFAULT '',
     payment_methods TEXT NOT NULL DEFAULT '[]',
     reputation REAL NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS provider_groups (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    providers TEXT NOT NULL DEFAULT '[]',
+    dns_name TEXT NOT NULL DEFAULT '',
+    tier TEXT NOT NULL DEFAULT 'dns',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vips (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL REFERENCES provider_groups(id),
+    address TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'dns',
+    health TEXT NOT NULL DEFAULT 'unknown',
+    priority INTEGER NOT NULL DEFAULT 100,
     created_at TEXT NOT NULL
 );
 
@@ -258,6 +279,81 @@ class Store:
             "SELECT * FROM providers ORDER BY id"
         ).fetchall()
         return [self._provider(row) for row in rows]
+
+    # --- provider groups and VIPs -----------------------------------------
+
+    def add_provider_group(self, group: ProviderGroup) -> ProviderGroup:
+        self.conn.execute(
+            """
+            INSERT INTO provider_groups
+                (id, name, providers, dns_name, tier, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                group.id,
+                group.name,
+                json.dumps(group.providers),
+                group.dns_name,
+                group.tier,
+                to_iso(group.created_at),
+            ),
+        )
+        return group
+
+    def get_provider_group(self, group_id: str) -> ProviderGroup | None:
+        row = self.conn.execute(
+            "SELECT * FROM provider_groups WHERE id = ?", (group_id,)
+        ).fetchone()
+        return self._provider_group(row) if row else None
+
+    def list_provider_groups(self) -> list[ProviderGroup]:
+        rows = self.conn.execute(
+            "SELECT * FROM provider_groups ORDER BY id"
+        ).fetchall()
+        return [self._provider_group(row) for row in rows]
+
+    def add_vip(self, vip: Vip) -> Vip:
+        self.conn.execute(
+            """
+            INSERT INTO vips
+                (id, group_id, address, kind, health, priority, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                vip.id,
+                vip.group_id,
+                vip.address,
+                vip.kind,
+                vip.health,
+                vip.priority,
+                to_iso(vip.created_at),
+            ),
+        )
+        return vip
+
+    def get_vip(self, vip_id: str) -> Vip | None:
+        row = self.conn.execute(
+            "SELECT * FROM vips WHERE id = ?", (vip_id,)
+        ).fetchone()
+        return self._vip(row) if row else None
+
+    def list_vips(self, group_id: str | None = None) -> list[Vip]:
+        if group_id:
+            rows = self.conn.execute(
+                "SELECT * FROM vips WHERE group_id = ? ORDER BY priority, id",
+                (group_id,),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT * FROM vips ORDER BY group_id, priority, id"
+            ).fetchall()
+        return [self._vip(row) for row in rows]
+
+    def set_vip_health(self, vip_id: str, health: str) -> Vip | None:
+        self.conn.execute(
+            "UPDATE vips SET health = ? WHERE id = ?", (health, vip_id)
+        )
+        return self.get_vip(vip_id)
 
     # --- services ----------------------------------------------------------
 
@@ -847,6 +943,8 @@ class Store:
     def counts(self) -> dict[str, int]:
         tables = (
             "providers",
+            "provider_groups",
+            "vips",
             "services",
             "endpoints",
             "leases",
@@ -872,6 +970,29 @@ class Store:
             jurisdiction=row["jurisdiction"],
             payment_methods=json.loads(row["payment_methods"] or "[]"),
             reputation=row["reputation"],
+            created_at=from_iso(row["created_at"]),
+        )
+
+    @staticmethod
+    def _provider_group(row: sqlite3.Row) -> ProviderGroup:
+        return ProviderGroup(
+            id=row["id"],
+            name=row["name"],
+            providers=json.loads(row["providers"] or "[]"),
+            dns_name=row["dns_name"],
+            tier=row["tier"],
+            created_at=from_iso(row["created_at"]),
+        )
+
+    @staticmethod
+    def _vip(row: sqlite3.Row) -> Vip:
+        return Vip(
+            id=row["id"],
+            group_id=row["group_id"],
+            address=row["address"],
+            kind=row["kind"],
+            health=row["health"],
+            priority=row["priority"],
             created_at=from_iso(row["created_at"]),
         )
 

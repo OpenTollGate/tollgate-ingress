@@ -19,6 +19,12 @@ from .commerce import (
 )
 from .dns import DnsProvider, DnsReconciler, JsonFileDns, MemoryDns
 from .dns_http import CloudflareDns, DeSecDns, UrllibHttp
+from .groups import (
+    GROUP_TIERS,
+    VIP_KINDS,
+    GroupSelector,
+    settlement_split,
+)
 from .health import EndpointSelector, HttpProbe, Prober
 from .models import (
     CashuPayment,
@@ -32,12 +38,14 @@ from .models import (
     MeterDirection,
     Protocol,
     Provider,
+    ProviderGroup,
     Quote,
     QuoteState,
     Receipt,
     ReconcileResult,
     Service,
     ServiceType,
+    Vip,
     from_iso,
     to_iso,
     utcnow,
@@ -60,7 +68,9 @@ __all__ = [
     "DnsRecord",
     "DnsRecordType",
     "Endpoint",
+    "GROUP_TIERS",
     "EndpointSelector",
+    "GroupSelector",
     "HttpProbe",
     "JsonFileDns",
     "Lease",
@@ -77,6 +87,7 @@ __all__ = [
     "Prober",
     "Protocol",
     "Provider",
+    "ProviderGroup",
     "Quote",
     "QuoteExpired",
     "QuoteManager",
@@ -90,7 +101,10 @@ __all__ = [
     "SettlementManager",
     "Store",
     "UrllibHttp",
+    "VIP_KINDS",
+    "Vip",
     "from_iso",
+    "settlement_split",
     "to_iso",
     "utcnow",
 ]

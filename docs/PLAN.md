@@ -56,11 +56,14 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   `63ec91f`: the post is linked from the TollGate "Additional reading" index.
 - Blog:
   [Always-working ingress](https://github.com/OpenTollGate/tollgate-ingress/blob/main/docs/blog/2026-12-08-always-working-ingress.md).
+- Protocol proposals #60, #61 and #63 merged to
+  `OpenTollGate/tollgate/main`.
 - Control-plane core: SQLite lease store, allocator, DNS reconciler,
   quote/commit, atomic multi-leg commit, directional meters, receipts, Cashu
   settlement boundary, CLI, HTTP API, Cloudflare/deSEC adapters, endpoint
-  health/selection, and 56 tests in `src/tollgate_ingress` and `tests/`;
-  documented in `docs/CONTROL-PLANE.md`.
+  health/selection, provider groups/VIPs, and 64 tests in
+  `src/tollgate_ingress` and `tests/`; documented in
+  `docs/CONTROL-PLANE.md`.
 - `node_bond` TUN/TPROXY mode: `ss-redir`, nftables output redirect, forwarded
   TPROXY, fwmark/local route, server/local-subnet exclusions, and
   `nft -c` validation; documented in `docs/NODE-BOND.md`.
@@ -542,18 +545,16 @@ Create the repo (org admin confirmed; does not exist yet) and build:
   ACME DNS-01, PTR-on-dedicated-only.
 - Keep both docs-only.
 
-## Draft PRs opened (2026-12-08)
+## Protocol PRs (merged 2026-12-08)
 
 - [#60](https://github.com/OpenTollGate/tollgate/pull/60) — **Proposal: common
-  service/lease/quote/meter core + transport profiles**. Docs-only draft;
-  `proposals/0001-common-service-core.md`; base `main`; no code, no TIP number.
+  service/lease/quote/meter core + transport profiles**.
+  `proposals/0001-common-service-core.md`.
 - [#61](https://github.com/OpenTollGate/tollgate/pull/61) — **Proposal: public
-  ingress service and port lease**. Docs-only draft;
-  `proposals/0002-ingress-port-lease.md`; depends on #60; base `main`; no code,
-  no FIPS core change.
-- Follow-ups (after approval): #60 gains the provider/endpoint/DNS core and the
-  direct-ingress/bonding-market profiles; #61 gains the endpoint-set/DNS
-  projection and reconciler lifecycle. Both stay docs-only.
+  ingress service and port lease**. `proposals/0002-ingress-port-lease.md`.
+- [#63](https://github.com/OpenTollGate/tollgate/pull/63) — **Proposal: locator,
+  endpoint sets, and provider groups**.
+  `proposals/0003-locator-and-provider-groups.md`.
 
 ## micro-vpn-ansible branch diff (2026-12-08)
 
@@ -580,7 +581,7 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 ### Done
 
 - [x] Plan, decisions, repo access, spec layout, and the micro-vpn diff.
-- [x] Protocol proposals #60 and #61 (docs-only drafts).
+- [x] Protocol proposals #60, #61 and #63 merged.
 - [x] `tollgate-ingress` repo, `node_bond` role, supervisor, and tests.
 - [x] x280 supervisor validation; MT6000 syntax and read-only status.
 - [x] Laptop/cross-platform docs, teardown, and contract suite.
@@ -595,6 +596,7 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [x] Cashu settlement boundary: receipt → gateway → payment record; token
       hashed, duplicate settlement refused.
 - [x] TUN/TPROXY steering for laptops; TCP output and forwarded TCP.
+- [x] Provider-group/VIP selection and per-provider settlement split.
 - [x] Checklist converted to this live tracker.
 
 ### Next (unblocked, in order)
@@ -609,13 +611,11 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] **P2** Ingress agent: independent tunnels, make-before-break, full-path
       health, tunnels follow the egress policy.
 - [ ] **P2** Synthetic ingress probe and alert when no endpoint is healthy.
-- [ ] **P2** Provider group/VIP tier and per-serving-provider settlement.
 - [ ] **P2** FIPS ingress PR in `fips-exit-gate`; no FIPS core change.
 - [ ] **P2** WireGuard/micro-vpn/SHC profile adapter.
 - [ ] **P2** MCP server over the same control-plane actions.
 - [ ] **P2** DuckDNS adapter if that provider is needed.
 - [ ] **P3** Dogfood a VPS public port with a Cashu package; measure.
-- [ ] **P3** Protocol follow-up: add provider/endpoint/DNS to #60/#61.
 
 ### Blocked / external
 

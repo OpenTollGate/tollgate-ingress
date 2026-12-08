@@ -27,6 +27,7 @@ from .commerce import (
     ReceiptManager,
 )
 from .dns import DnsReconciler, JsonFileDns
+from .groups import GROUP_TIERS, VIP_KINDS, GroupSelector
 from .health import EndpointSelector, HttpProbe
 from .models import (
     Endpoint,
@@ -34,9 +35,11 @@ from .models import (
     MeterDirection,
     Protocol,
     Provider,
+    ProviderGroup,
     QuoteState,
     Service,
     ServiceType,
+    Vip,
     to_iso,
 )
 from .store import Store
@@ -163,6 +166,38 @@ def build_parser() -> argparse.ArgumentParser:
     probe.add_argument("--service", required=True)
     probe.add_argument("--url-template", default="https://{host}/")
     probe.add_argument("--timeout", type=float, default=5.0)
+
+    group = commands.add_parser("group-add", help="add a provider group")
+    group.add_argument("--id", required=True)
+    group.add_argument("--name", required=True)
+    group.add_argument("--provider", action="append", default=[])
+    group.add_argument("--dns-name", default="")
+    group.add_argument("--tier", choices=GROUP_TIERS, default="dns")
+
+    groups = commands.add_parser("group-list", help="list provider groups")
+    groups.add_argument("--id")
+
+    vip = commands.add_parser("vip-add", help="add a group VIP")
+    vip.add_argument("--id", required=True)
+    vip.add_argument("--group", required=True)
+    vip.add_argument("--address", required=True)
+    vip.add_argument("--kind", choices=VIP_KINDS, default="dns")
+    vip.add_argument("--priority", type=int, default=100)
+    vip.add_argument("--health", choices=["up", "down", "unknown"], default="unknown")
+
+    vips = commands.add_parser("vip-list", help="list group VIPs")
+    vips.add_argument("--group")
+
+    select = commands.add_parser("group-select", help="pick a healthy group VIP")
+    select.add_argument("--group", required=True)
+    select.add_argument("--allow-unknown", action="store_true")
+
+    vip_mark = commands.add_parser("vip-mark", help="set VIP health")
+    vip_mark.add_argument("--id", required=True)
+    vip_mark.add_argument("--health", choices=["up", "down", "unknown"], required=True)
+
+    split = commands.add_parser("group-settlement", help="split receipts by provider")
+    split.add_argument("--group", required=True)
 
     meter = commands.add_parser("meter-record", help="record directional usage")
     meter.add_argument("--lease", required=True)
@@ -352,6 +387,72 @@ def main(argv: list[str] | None = None) -> int:
                 HttpProbe(args.url_template, timeout=args.timeout),
             )
             _json({"results": results})
+            return 0
+
+        if args.command == "group-add":
+            group = store.add_provider_group(
+                ProviderGroup(
+                    id=args.id,
+                    name=args.name,
+                    providers=args.provider or [],
+                    dns_name=args.dns_name,
+                    tier=args.tier,
+                )
+            )
+            _json({"group": asdict(group)})
+            return 0
+
+        if args.command == "group-list":
+            if args.id:
+                group = store.get_provider_group(args.id)
+                _json({"group": asdict(group) if group else None})
+            else:
+                _json(
+                    {
+                        "groups": [
+                            asdict(group)
+                            for group in store.list_provider_groups()
+                        ]
+                    }
+                )
+            return 0
+
+        if args.command == "vip-add":
+            vip = store.add_vip(
+                Vip(
+                    id=args.id,
+                    group_id=args.group,
+                    address=args.address,
+                    kind=args.kind,
+                    health=args.health,
+                    priority=args.priority,
+                )
+            )
+            _json({"vip": asdict(vip)})
+            return 0
+
+        if args.command == "vip-list":
+            vips = store.list_vips(args.group)
+            _json({"vips": [asdict(vip) for vip in vips]})
+            return 0
+
+        if args.command == "group-select":
+            vip = GroupSelector(store).select(
+                args.group, allow_unknown=args.allow_unknown
+            )
+            _json({"vip": asdict(vip) if vip else None})
+            return 0
+
+        if args.command == "vip-mark":
+            vip = GroupSelector(store).mark(args.id, args.health)
+            _json({"vip": asdict(vip)})
+            return 0
+
+        if args.command == "group-settlement":
+            split = GroupSelector(store).settlement(
+                args.group, store.list_receipts()
+            )
+            _json({"split": split})
             return 0
 
         if args.command == "meter-record":

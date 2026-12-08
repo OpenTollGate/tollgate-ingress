@@ -6,10 +6,10 @@ OpenWrt.
 
 Status: **`node_bond` + control-plane lease/DNS/quote/commit/meter/receipt core,
 atomic multi-leg commit, HTTP API, Cloudflare/deSEC adapters, endpoint
-health/selection, and the Cashu settlement boundary implemented (2026-12-08).**
-The FIPS/WireGuard ingress data planes, a real Cashu mint adapter, and the MCP
-server are designed in [`docs/PLAN.md`](docs/PLAN.md) and tracked there as
-checklist items.
+health/selection, provider groups/VIPs, and the Cashu settlement boundary
+implemented (2026-12-08).** The FIPS/WireGuard ingress data planes, a real
+Cashu mint adapter, and the MCP server are designed in
+[`docs/PLAN.md`](docs/PLAN.md) and tracked there as checklist items.
 
 ## What is here
 
@@ -115,10 +115,12 @@ and the DNS projection of that lease.
 - DNS adapters — `MemoryDns`, `JsonFileDns`, `CloudflareDns`, `DeSecDns`.
 - `EndpointSelector` / `HttpProbe` — priority selection over `up` endpoints,
   health marking, and a full-path probe.
+- `GroupSelector` — provider-group/VIP selection and per-provider settlement
+  split.
 - CLI — `provider-add`, `service-add`, `lease-allocate`, `lease-list`,
   `lease-release`, `lease-renew`, `quote-create`, `commit-create`,
   `meter-record`, `receipt-create`, `endpoint-add`, `endpoint-select`,
-  `dns-reconcile`.
+  `group-add`, `vip-add`, `group-select`, `group-settlement`, `dns-reconcile`.
 
 ```sh
 python3 -m pip install -e .
