@@ -52,6 +52,7 @@ class LeaseAllocator:
         dedicated_ip: bool = False,
         ptr_name: str = "",
         now: datetime | None = None,
+        _in_transaction: bool = False,
     ) -> Lease:
         if ttl_seconds < 0:
             raise ValueError("ttl_seconds must be zero or positive")
@@ -98,16 +99,29 @@ class LeaseAllocator:
             updated_at=when,
         )
 
-        with self.store.transaction():
-            overlap = self.store.overlapping_leases(address, proto, start, end)
-            if overlap:
-                held = ", ".join(
-                    f"{item.port_start}-{item.port_end} ({item.id})" for item in overlap
-                )
-                raise Conflict(f"{address}/{proto.value} already holds {held}")
-            self.store.add_lease(lease)
+        if _in_transaction:
+            self._check_and_add(lease)
+        else:
+            with self.store.transaction():
+                self._check_and_add(lease)
 
         return lease
+
+    def _check_and_add(self, lease: Lease) -> None:
+        overlap = self.store.overlapping_leases(
+            lease.public_ip,
+            lease.protocol,
+            lease.port_start,
+            lease.port_end,
+        )
+        if overlap:
+            held = ", ".join(
+                f"{item.port_start}-{item.port_end} ({item.id})" for item in overlap
+            )
+            raise Conflict(
+                f"{lease.public_ip}/{lease.protocol.value} already holds {held}"
+            )
+        self.store.add_lease(lease)
 
     def _choose_range(
         self,

@@ -1,8 +1,8 @@
 # Control plane — first slice
 
 Status: **implemented and tested (2026-12-08).** This is the lease + DNS
-projection core. Quote/commit, per-service metering, receipts, Cashu
-entitlement, real DNS provider adapters, health checks and the HTTP/MCP API are
+projection core plus quote/commit, directional meters and receipts. Cashu
+settlement, real DNS provider adapters, health checks and the HTTP/MCP API are
 next.
 
 ## Why this slice
@@ -24,6 +24,10 @@ source of truth.
 | `Service` | What is sold: `ingress`, `egress`, `bonding`, `portal`; public IP, port range, target |
 | `Endpoint` | One address at which a service is reachable; path and health |
 | `Lease` | One payer, one target, one public IP/protocol/port range, expiry and quota |
+| `Quote` | A priced offer: flat price, optional per-byte rate, package, expiry |
+| `Commit` | An atomic purchase of a quote; idempotency key; links to leases |
+| `Meter` | Directional bytes and connections for a lease |
+| `Receipt` | A snapshot of usage and price for one lease, ready for settlement |
 | `DnsRecord` | A record derived from an active lease, with an ownership TXT |
 
 The database is SQLite for the first slice. The store interface is small so a
@@ -43,6 +47,24 @@ reconciler.
   `expired`.
 - An explicit port, an explicit range, or the first free port in the service
   range are all supported.
+
+## Quote, commit, meter, receipt
+
+- `QuoteManager.create` records a flat `price_msat`, an optional
+  `rate_msat_per_byte`, a unit, an amount, a package name and an expiry.
+- `CommitManager.commit` is the purchase. It checks the quote is open and not
+  expired, allocates the lease and links it in one `BEGIN IMMEDIATE`
+  transaction. It returns the commit and its leases.
+- `idempotency_key` is unique. Replaying the same key returns the original
+  commit and leases; it does not allocate a second port.
+- `MeterStore.record` increments directional `ingress`/`egress` bytes and
+  connections, updates the lease total, and moves the lease to `expired` when
+  the quota is reached.
+- `ReceiptManager.create` sums the two directions and computes
+  `msat = price_msat + rate_msat_per_byte * (bytes_in + bytes_out)`. The
+  signature is a placeholder for the Cashu settlement adapter.
+- A quote can be committed only once. A failed allocation rolls the transaction
+  back and leaves the quote open.
 
 ## DNS projection
 
@@ -82,6 +104,14 @@ tollgate-ingress --db ingress.db service-add \
 tollgate-ingress --db ingress.db lease-allocate \
   --service web --payer npub1example --ttl 3600
 tollgate-ingress --db ingress.db lease-list
+tollgate-ingress --db ingress.db quote-create \
+  --service web --price-msat 1000 --rate-msat-per-byte 2 --ttl 300
+tollgate-ingress --db ingress.db commit-create \
+  --quote quote-... --payer npub1example --idempotency-key order-1
+tollgate-ingress --db ingress.db meter-record \
+  --lease lease-... --direction egress --bytes 100
+tollgate-ingress --db ingress.db receipt-create \
+  --commit commit-... --lease lease-...
 tollgate-ingress --db ingress.db dns-reconcile \
   --zone ingress.example --dns-file dns.json
 tollgate-ingress --db ingress.db lease-release --id lease-...
@@ -101,16 +131,16 @@ The suite covers:
 - release and expiry reuse;
 - dedicated IPs not conflicting across addresses;
 - renew and quota exhaustion;
+- quote expiry, commit idempotency, commit conflict rollback;
+- directional meters, quota exhaustion, receipt totals;
 - DNS create/update/delete, ownership, grace and PTR;
-- the CLI flow.
+- the CLI flows.
 
 ## What is next
 
-- `Quote` and `Commit`: price, availability, expiry, atomic multi-leg,
-  idempotency.
-- `Meter` and `Receipt`: directional per-service/per-leg counters, durable
-  journal, leg attribution.
-- Cashu/L402 entitlement and packages.
+- Cashu/L402 settlement using the receipt total; packages and top-ups.
+- Multi-leg commit: buy several services/legs atomically and attribute each
+  leg in the receipt.
 - Real DNS adapters: Cloudflare, deSEC, DuckDNS, with per-zone scoped
   credentials.
 - HTTP/MCP API on top of the store.

@@ -56,9 +56,9 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   `63ec91f`: the post is linked from the TollGate "Additional reading" index.
 - Blog:
   [Always-working ingress](https://github.com/OpenTollGate/tollgate-ingress/blob/main/docs/blog/2026-12-08-always-working-ingress.md).
-- Control-plane first slice: SQLite lease store, allocator, DNS reconciler,
-  CLI, and 23 tests in `src/tollgate_ingress` and `tests/`; documented in
-  `docs/CONTROL-PLANE.md`.
+- Control-plane core: SQLite lease store, allocator, DNS reconciler,
+  quote/commit, directional meters, receipts, CLI, and 32 tests in
+  `src/tollgate_ingress` and `tests/`; documented in `docs/CONTROL-PLANE.md`.
 - Verified on x280 (Ubuntu 24.04, MPTCP on): two endpoints and per-source rules,
   main default unchanged, teardown clean. MT6000: supervisor syntax and
   read-only status.
@@ -569,57 +569,48 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 
 ## Checklist
 
-- [x] Document this plan and checklist.
-- [x] Check `gh` auth / repo access (`c03rad0r`, admin on
-      `OpenTollGate/tollgate`).
-- [x] Read the spec repo layout (`TIP-01/02`, HTTP/NOSTR/WIFI; AGENTS.md).
-- [x] Create the protocol draft PRs #60 and #61 (docs-only).
-- [x] Diff micro-vpn-ansible `deployment-new-version-with-payment` vs master.
-- [x] Confirm the `npub148alhgz…` ngit repo is the latest (same refs).
-- [x] Record decisions: shared IP + per-forward default; dedicated-IP tier.
-- [x] Record control-plane repo `OpenTollGate/tollgate-ingress`.
-- [x] Create `OpenTollGate/tollgate-ingress` (public, `main`).
-- [ ] Add the DDNS/locator, endpoint-set, DNS-projection and reconciler design to
-      #60/#61.
-- [x] Answer laptop-native bonding and record the USB-C/Thunderbolt constraints.
-- [x] Design the cross-platform `node_bond` role (Ubuntu + OpenWrt).
-- [x] Implement `node_bond` + supervisor + tests in `tollgate-ingress`
-      (PR #1, `ca70019`).
-- [x] Validate the supervisor on x280 (endpoints, per-source rules, main default
-      unchanged, teardown) and MT6000 (syntax, read-only status).
-- [ ] Apply the role to x280/MT6000 with a real paid server and verify subflows.
-- [x] Add laptop docs, teardown and the contract/idempotency suite.
-- [ ] Run the role twice on a laptop and confirm hardware idempotency.
-- [ ] Add a TUN/TPROXY steering adapter for laptops (system-wide traffic).
-- [x] Merge `node_bond`, the plan and the blog to the default branches
-      (PR #1; PR #62).
-- [x] Link the blog from the TollGate "Additional reading" index (PR #62).
-- [ ] Add multi-provider bond selection and bond-vs-gateway fallback to the design
-      and the fleet.
-- [ ] Implement the ingress agent: N independent tunnels, make-before-break,
-      full-path health, tunnels follow the egress policy.
-- [ ] Add ingress points in independent failure domains, plus direct public
-      IPv4/IPv6 as the last resort.
-- [ ] Add the provider group / VIP tier (floating IP/VRRP; anycast optional) and
-      per-serving-provider settlement.
-- [ ] Add an external synthetic ingress probe and alert when none is healthy.
-- [ ] Add the ConWrt `port_forward` use case + parity goldens.
-- [ ] Extend ConWrt `ddns.py` with AAAA/IPv6, TTL and direct-ingress mode.
-- [ ] Add the ConWrt `paid_ingress` preset and align the lease semantics.
-- [ ] Create the `fips-exit-gate` ingress PR (code + tests).
-- [ ] Prepare the SHC VPN Cashu/L402 PR — **blocked on private repo access**.
-- [x] Build the control-plane lease/DNS core (SQLite store, allocator, DNS
-      reconciler, CLI, tests; `docs/CONTROL-PLANE.md`).
-- [ ] Add quote/commit, per-service/per-leg metering, receipts, Cashu
-      entitlement, real DNS provider adapters, and the HTTP/MCP API.
-- [ ] Implement ingress/port lease/Cashu/DNS/TLS/meter in `fips-exit-gate`.
-- [ ] Wire the profiles: FIPS, WireGuard (micro-vpn/SHC), MPTCP/Shadowsocks
-      (`tg-mptcp-server`).
-- [ ] Dogfood on the fleet VPS/FIPS exit with a test page, port lease, Cashu
-      package.
-- [ ] Verify E2-R/E5 gates for paid bonding; no billing until green.
-- [x] Update this checklist and report for compaction before implementation.
-- [ ] Keep this checklist current as work lands.
+### Done
+
+- [x] Plan, decisions, repo access, spec layout, and the micro-vpn diff.
+- [x] Protocol proposals #60 and #61 (docs-only drafts).
+- [x] `tollgate-ingress` repo, `node_bond` role, supervisor, and tests.
+- [x] x280 supervisor validation; MT6000 syntax and read-only status.
+- [x] Laptop/cross-platform docs, teardown, and contract suite.
+- [x] Blog, TollGate index link, and live `tollgate-thoughts` note.
+- [x] Control-plane lease/DNS core: store, allocator, DNS reconciler, CLI.
+- [x] Quote/commit, directional meters, and receipts.
+- [x] Checklist converted to this live tracker.
+
+### Next (unblocked, in order)
+
+- [ ] **P1** Cashu/L402 settlement from receipts; packages and top-ups.
+- [ ] **P1** Real DNS adapters: Cloudflare, deSEC, DuckDNS; per-zone credentials.
+- [ ] **P1** HTTP/MCP API over the store.
+- [ ] **P1** Health checks and endpoint-set selection.
+- [ ] **P1** Atomic multi-leg commit and per-leg receipt attribution.
+- [ ] **P1** TUN/TPROXY steering adapter for laptops.
+- [ ] **P1** Apply `node_bond` on x280/MT6000 with a real paid server; measure
+      subflows; run it twice for hardware idempotency.
+- [ ] **P2** ConWrt `port_forward` use case and parity goldens.
+- [ ] **P2** ConWrt `ddns.py` AAAA/IPv6, TTL, and direct-ingress mode.
+- [ ] **P2** ConWrt `paid_ingress` preset and lease-semantics alignment.
+- [ ] **P2** Ingress agent: independent tunnels, make-before-break, full-path
+      health, tunnels follow the egress policy.
+- [ ] **P2** Synthetic ingress probe and alert when no endpoint is healthy.
+- [ ] **P2** Provider group/VIP tier and per-serving-provider settlement.
+- [ ] **P2** FIPS ingress PR in `fips-exit-gate`; no FIPS core change.
+- [ ] **P2** WireGuard/micro-vpn/SHC profile adapter.
+- [ ] **P3** Dogfood a VPS public port with a Cashu package; measure.
+- [ ] **P3** Protocol follow-up: add provider/endpoint/DNS to #60/#61.
+
+### Blocked / external
+
+- [ ] SHC VPN Cashu/L402 PR — private backend access.
+- [ ] E2-R/E5 billing gate — no billing until green.
+- [ ] House-LAN cable — physical dependency.
+- [ ] `hermes-lan` AP channel fix — MT6000 policy change and apply.
+- [ ] E750 4G — SIM/modem; hotspot SSID/PSK.
+- [ ] Cross-provider anycast — ASN/IP space or cooperative.
 
 ## Access / blockers
 

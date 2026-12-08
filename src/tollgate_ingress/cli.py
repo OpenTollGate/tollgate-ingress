@@ -19,11 +19,20 @@ from datetime import datetime
 from enum import Enum
 
 from .allocator import Conflict, LeaseAllocator, NotFound
+from .commerce import (
+    CommitManager,
+    CommerceError,
+    MeterStore,
+    QuoteManager,
+    ReceiptManager,
+)
 from .dns import DnsReconciler, JsonFileDns
 from .models import (
     LeaseState,
+    MeterDirection,
     Protocol,
     Provider,
+    QuoteState,
     Service,
     ServiceType,
     to_iso,
@@ -98,6 +107,52 @@ def build_parser() -> argparse.ArgumentParser:
     renew = commands.add_parser("lease-renew", help="extend a lease")
     renew.add_argument("--id", required=True)
     renew.add_argument("--ttl", type=int, default=3600)
+
+    quote = commands.add_parser("quote-create", help="create a priced offer")
+    quote.add_argument("--service", required=True)
+    quote.add_argument("--price-msat", type=int, required=True)
+    quote.add_argument("--rate-msat-per-byte", type=int, default=0)
+    quote.add_argument("--unit", default="byte")
+    quote.add_argument("--amount", type=int, default=0)
+    quote.add_argument("--package", default="")
+    quote.add_argument("--ttl", type=int, default=300)
+
+    quotes = commands.add_parser("quote-list", help="list quotes")
+    quotes.add_argument("--state", choices=[x.value for x in QuoteState])
+
+    commit = commands.add_parser("commit-create", help="purchase a quote")
+    commit.add_argument("--quote", required=True)
+    commit.add_argument("--payer", required=True)
+    commit.add_argument("--idempotency-key", required=True)
+    commit.add_argument("--public-ip")
+    commit.add_argument("--protocol", choices=[x.value for x in Protocol])
+    commit.add_argument("--port", type=int)
+    commit.add_argument("--port-start", type=int)
+    commit.add_argument("--port-end", type=int)
+    commit.add_argument("--target")
+    commit.add_argument("--ttl", type=int)
+    commit.add_argument("--quota-bytes", type=int, default=0)
+    commit.add_argument("--dns-name", default="")
+    commit.add_argument("--dedicated-ip", action="store_true")
+    commit.add_argument("--ptr-name", default="")
+
+    commits = commands.add_parser("commit-list", help="list commits")
+
+    meter = commands.add_parser("meter-record", help="record directional usage")
+    meter.add_argument("--lease", required=True)
+    meter.add_argument("--direction", choices=[x.value for x in MeterDirection], required=True)
+    meter.add_argument("--bytes", type=int, required=True)
+    meter.add_argument("--connections", type=int, default=0)
+
+    meters = commands.add_parser("meter-list", help="list meters")
+    meters.add_argument("--lease")
+
+    receipt = commands.add_parser("receipt-create", help="snapshot usage and price")
+    receipt.add_argument("--commit", required=True)
+    receipt.add_argument("--lease", required=True)
+
+    receipts = commands.add_parser("receipt-list", help="list receipts")
+    receipts.add_argument("--commit")
 
     dns = commands.add_parser("dns-reconcile", help="sync leases to DNS")
     dns.add_argument("--zone", required=True)
@@ -186,6 +241,79 @@ def main(argv: list[str] | None = None) -> int:
             _json({"lease": asdict(lease)})
             return 0
 
+        if args.command == "quote-create":
+            quote = QuoteManager(store).create(
+                service_id=args.service,
+                price_msat=args.price_msat,
+                rate_msat_per_byte=args.rate_msat_per_byte,
+                unit=args.unit,
+                amount=args.amount,
+                package=args.package,
+                ttl_seconds=args.ttl,
+            )
+            _json({"quote": asdict(quote)})
+            return 0
+
+        if args.command == "quote-list":
+            quotes = QuoteManager(store).list(args.state)
+            _json({"quotes": [asdict(quote) for quote in quotes]})
+            return 0
+
+        if args.command == "commit-create":
+            commit, leases = CommitManager(store).commit(
+                quote_id=args.quote,
+                payer_id=args.payer,
+                idempotency_key=args.idempotency_key,
+                public_ip=args.public_ip,
+                protocol=args.protocol,
+                port=args.port,
+                port_start=args.port_start,
+                port_end=args.port_end,
+                target=args.target,
+                ttl_seconds=args.ttl,
+                quota_bytes=args.quota_bytes,
+                dns_name=args.dns_name,
+                dedicated_ip=args.dedicated_ip,
+                ptr_name=args.ptr_name,
+            )
+            _json(
+                {
+                    "commit": asdict(commit),
+                    "leases": [asdict(lease) for lease in leases],
+                }
+            )
+            return 0
+
+        if args.command == "commit-list":
+            commits = store.list_commits()
+            _json({"commits": [asdict(commit) for commit in commits]})
+            return 0
+
+        if args.command == "meter-record":
+            meter = MeterStore(store).record(
+                args.lease,
+                args.direction,
+                args.bytes,
+                connections=args.connections,
+            )
+            _json({"meter": asdict(meter)})
+            return 0
+
+        if args.command == "meter-list":
+            meters = MeterStore(store).list(args.lease)
+            _json({"meters": [asdict(meter) for meter in meters]})
+            return 0
+
+        if args.command == "receipt-create":
+            receipt = ReceiptManager(store).create(args.commit, args.lease)
+            _json({"receipt": asdict(receipt)})
+            return 0
+
+        if args.command == "receipt-list":
+            receipts = ReceiptManager(store).list(args.commit)
+            _json({"receipts": [asdict(receipt) for receipt in receipts]})
+            return 0
+
         if args.command == "dns-reconcile":
             dns = JsonFileDns(args.dns_file)
             result = DnsReconciler(
@@ -195,7 +323,13 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         raise SystemExit(f"unknown command: {args.command}")
-    except (Conflict, NotFound, ValueError, sqlite3.IntegrityError) as exc:
+    except (
+        CommerceError,
+        Conflict,
+        NotFound,
+        ValueError,
+        sqlite3.IntegrityError,
+    ) as exc:
         _json({"error": str(exc)})
         return 2
     finally:
