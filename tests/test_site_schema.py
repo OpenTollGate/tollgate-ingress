@@ -90,7 +90,8 @@ def test_render_hermes_writes_the_expected_files(tmp_path):
     assert jobs["ingress"]["static_configs"][0]["targets"] == ["127.0.0.1:9102"]
 
     caddy = files["caddy"].read_text()
-    assert "http://bond.orangesync.tech" in caddy
+    assert "bond.orangesync.tech {" in caddy
+    assert "Strict-Transport-Security" in caddy
     assert "reverse_proxy 127.0.0.1:13000" in caddy
     assert "/login" in caddy
     assert "respond 404" in caddy
@@ -114,7 +115,7 @@ def test_render_hermes_writes_the_expected_files(tmp_path):
     assert group_vars["obs_vps_host"] == "167.235.218.44"
     assert group_vars["obs_vps_ssh_port"] == 65222
     assert group_vars["obs_vps_user"] == "hermes-deploy"
-    assert group_vars["obs_grafana_root_url"] == "http://bond.orangesync.tech"
+    assert group_vars["obs_grafana_root_url"] == "https://bond.orangesync.tech"
     assert group_vars["obs_anonymous_viewer"] is True
     assert group_vars["obs_mt6000_tunnel_enabled"] is True
     assert group_vars["obs_mt6000_tunnel_port"] == 2222

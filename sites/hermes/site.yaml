@@ -131,7 +131,7 @@ spec:
     host: hermes-nvme
     # Temporary HTTP edge while Let's Encrypt rate limits reset; see
     # tls_pending_until.  Switch access to public-tls afterwards.
-    access: public-http
+    access: public-tls
     public_hostname: bond.orangesync.tech
     dns_target: 23.182.128.219
     edge_host: testserver2
