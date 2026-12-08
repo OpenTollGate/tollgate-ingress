@@ -1,0 +1,7 @@
+---
+# Native Cashu wallet for the control plane. Runs the `cashu` library in a
+# pinned Python 3.12 container (the host Python 3.14 cannot build coincurve).
+cashu_wallet_src: "{{ role_path }}/../../../deploy/cashu-wallet"
+cashu_wallet_dir: "/opt/tollgate/cashu-wallet"
+cashu_wallet_image: "tollgate/cashu-wallet:0.16.5-py312"
+cashu_wallet_command_path: "/usr/local/bin/cashu-native-wallet"

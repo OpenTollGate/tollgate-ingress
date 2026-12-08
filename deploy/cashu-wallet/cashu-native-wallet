@@ -1,0 +1,20 @@
+#!/bin/sh
+# Host-side wrapper: run the pinned native Cashu wallet container.
+#
+# The control plane's CommandCashuGateway exports CASHU_TOKEN and
+# CASHU_AMOUNT_MSAT. They are forwarded into an isolated, networkless
+# container; the token never appears on the command line or in logs.
+set -eu
+
+IMAGE="${CASHU_WALLET_IMAGE:-tollgate/cashu-wallet:0.16.5-py312}"
+
+exec docker run --rm -i \
+  --network none \
+  --read-only \
+  --tmpfs /tmp \
+  --cap-drop ALL \
+  --security-opt no-new-privileges \
+  -e CASHU_TOKEN \
+  -e CASHU_AMOUNT_MSAT \
+  -e CASHU_EXPECTED_MINT \
+  "$IMAGE"

@@ -1,0 +1,66 @@
+---
+# Docker is a host prerequisite. Do not manage the package here: on Debian,
+# `docker.io` conflicts with a Docker CE install and can replace the daemon
+# the host's other services depend on.
+- name: Check for Docker
+  ansible.builtin.command: docker --version
+  register: cashu_wallet_docker
+  changed_when: false
+  failed_when: false
+
+- name: Require an existing Docker installation
+  ansible.builtin.assert:
+    that:
+      - cashu_wallet_docker.rc == 0
+    fail_msg: "Docker is required; install it outside this role."
+
+- name: Create the wallet build directory
+  ansible.builtin.file:
+    path: "{{ cashu_wallet_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Copy the wallet build context
+  ansible.builtin.copy:
+    src: "{{ cashu_wallet_src }}/"
+    dest: "{{ cashu_wallet_dir }}/"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Check for the wallet image
+  ansible.builtin.command: "docker image inspect {{ cashu_wallet_image }}"
+  register: cashu_wallet_image_state
+  changed_when: false
+  failed_when: false
+
+- name: Build the wallet image
+  ansible.builtin.command: "docker build -t {{ cashu_wallet_image }} {{ cashu_wallet_dir }}"
+  when: cashu_wallet_image_state.rc != 0
+
+- name: Install the wallet command
+  ansible.builtin.copy:
+    src: "{{ cashu_wallet_src }}/cashu-native-wallet"
+    dest: "{{ cashu_wallet_command_path }}"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Smoke-test the wallet container
+  ansible.builtin.command: "{{ cashu_wallet_command_path }}"
+  environment:
+    CASHU_TOKEN: "not-a-token"
+    CASHU_AMOUNT_MSAT: "1"
+    CASHU_EXPECTED_MINT: ""
+  register: cashu_wallet_smoke
+  changed_when: false
+  failed_when: false
+
+- name: Assert the wallet rejects a malformed token
+  ansible.builtin.assert:
+    that:
+      - cashu_wallet_smoke.rc == 0
+      - "'\"ok\": false' in cashu_wallet_smoke.stdout"
+    fail_msg: "wallet smoke test failed: {{ cashu_wallet_smoke.stdout }} {{ cashu_wallet_smoke.stderr }}"
