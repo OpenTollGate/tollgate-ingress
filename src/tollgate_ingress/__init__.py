@@ -5,6 +5,14 @@ lease, plus the DNS projection of that lease. Quote/commit, metering, Cashu
 entitlement and the HTTP/MCP API are the next slices.
 """
 
+from .agent import (
+    CommandTunnelDriver,
+    IngressAgent,
+    MemoryTunnelDriver,
+    ReconcileReport,
+    SyntheticProbe,
+    TunnelDriver,
+)
 from .allocator import Conflict, LeaseAllocator, LeaseError, NoPortAvailable, NotFound
 from .cashu import CashuGateway, CashuResult, MemoryCashu, SettlementManager
 from .commerce import (
@@ -45,6 +53,7 @@ from .models import (
     ReconcileResult,
     Service,
     ServiceType,
+    Tunnel,
     Vip,
     from_iso,
     to_iso,
@@ -57,6 +66,7 @@ __all__ = [
     "CashuPayment",
     "CashuResult",
     "CloudflareDns",
+    "CommandTunnelDriver",
     "Commit",
     "CommitManager",
     "CommitRequest",
@@ -72,6 +82,7 @@ __all__ = [
     "EndpointSelector",
     "GroupSelector",
     "HttpProbe",
+    "IngressAgent",
     "JsonFileDns",
     "Lease",
     "LeaseAllocator",
@@ -81,6 +92,7 @@ __all__ = [
     "Meter",
     "MeterDirection",
     "MemoryCashu",
+    "MemoryTunnelDriver",
     "MeterStore",
     "NoPortAvailable",
     "NotFound",
@@ -95,11 +107,15 @@ __all__ = [
     "QuoteState",
     "Receipt",
     "ReceiptManager",
+    "ReconcileReport",
     "ReconcileResult",
     "Service",
     "ServiceType",
     "SettlementManager",
     "Store",
+    "SyntheticProbe",
+    "Tunnel",
+    "TunnelDriver",
     "UrllibHttp",
     "VIP_KINDS",
     "Vip",
