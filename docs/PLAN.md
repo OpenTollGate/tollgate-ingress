@@ -65,10 +65,11 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   health/selection, provider groups/VIPs, ingress agent/synthetic probe,
   nftables forward renderer (IPv4/IPv6), nftables applier, nftables counter
   export, WireGuard/FIPS profile renderers, WireGuard peer applier, MCP stdio
-  server, a probe systemd timer/alert wrapper, and the FIPS route applier; 106
-  tests (+1 privileged nft skip) in `src/tollgate_ingress` and `tests/`;
-  documented in `docs/CONTROL-PLANE.md`, `docs/INGRESS-AGENT.md`,
-  `docs/DATAPLANE.md`, `docs/PROFILES.md`, `docs/MCP.md` and
+  server, a probe systemd timer/alert wrapper, the FIPS route applier, and the
+  MicroVpn/Shc allocation adapters; 110 tests (+1 privileged nft skip) in
+  `src/tollgate_ingress` and `tests/`; documented in
+  `docs/CONTROL-PLANE.md`, `docs/INGRESS-AGENT.md`, `docs/DATAPLANE.md`,
+  `docs/PROFILES.md`, `docs/ADAPTERS.md`, `docs/MCP.md` and
   `docs/VERIFICATION.md`.
 - `node_bond` TUN/TPROXY mode: `ss-redir`, nftables output redirect, forwarded
   TPROXY, fwmark/local route, server/local-subnet exclusions, and
@@ -621,6 +622,7 @@ Create the repo (org admin confirmed; does not exist yet) and build:
       real `wg set`/remove, and real FIPS route add/remove.
 - [x] FIPS route applier: `ip -6 route replace/del` to `fd00::/8`, dry-run by
       default.
+- [x] MicroVpn/Shc allocation adapters; flagged the 64-client port-space limit.
 - [x] Checklist converted to this live tracker.
 
 ### Next (unblocked, in order)
@@ -636,7 +638,7 @@ Create the repo (org admin confirmed; does not exist yet) and build:
       is done).
 - [ ] **P2** Per-port/per-service accounting breakdown.
 - [ ] **P2** FIPS ingress PR in `fips-exit-gate`; no FIPS core change.
-- [ ] **P2** Micro-vpn/SHC allocation adapter and fleet-host apply.
+- [ ] **P2** Micro-vpn/SHC provider API integration and fleet-host apply.
 - [ ] **P2** MCP network transport/auth if needed.
 - [ ] **P2** DuckDNS adapter if that provider is needed.
 - [ ] **P3** Dogfood a VPS public port with a Cashu package; measure.
