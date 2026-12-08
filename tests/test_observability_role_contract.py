@@ -17,7 +17,7 @@ def test_dashboard_is_valid_and_provisionable():
     data = json.loads(DASHBOARD.read_text())
     assert data["uid"] == "mt6000-bond"
     assert data["title"] == "MT6000 Multi-WAN Bond"
-    assert len(data["panels"]) == 29
+    assert len(data["panels"]) == 30
     titles = {panel["title"] for panel in data["panels"]}
     for needle in (
         "MT6000 CPU",
@@ -32,6 +32,7 @@ def test_dashboard_is_valid_and_provisionable():
         "Wired utilization (0-1)",
         "Ingress leases",
         "Ingress receipts",
+        "Scrape / mesh health",
     ):
         assert needle in titles, needle
     for panel in data["panels"]:
