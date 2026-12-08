@@ -82,11 +82,12 @@ def test_render_hermes_writes_the_expected_files(tmp_path):
 
     scrape = yaml.safe_load(files["scrape"].read_text())
     jobs = {job["job_name"]: job for job in scrape["scrape_configs"]}
-    assert set(jobs) == {"mt6000", "vps", "node"}
+    assert set(jobs) == {"mt6000", "vps", "node", "ingress"}
     target = jobs["mt6000"]["static_configs"][0]["targets"][0]
     assert target == "127.0.0.1:19101"
     assert jobs["vps"]["static_configs"][0]["targets"] == ["127.0.0.1:19100"]
     assert jobs["node"]["static_configs"][0]["targets"] == ["127.0.0.1:9190"]
+    assert jobs["ingress"]["static_configs"][0]["targets"] == ["127.0.0.1:9102"]
 
     caddy = files["caddy"].read_text()
     assert "http://bond.orangesync.tech" in caddy

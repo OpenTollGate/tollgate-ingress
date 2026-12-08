@@ -70,8 +70,48 @@
   delay: 3
   until: ingress_health.status == 200
 
+- name: Install the ingress metrics exporter
+  ansible.builtin.copy:
+    src: ingress_exporter.py
+    dest: "{{ ingress_base_dir }}/ingress_exporter.py"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the ingress metrics exporter unit
+  ansible.builtin.template:
+    src: tollgate-ingress-exporter.service.j2
+    dest: "/etc/systemd/system/{{ ingress_exporter_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  register: ingress_exporter_unit
+
+- name: Enable and start the ingress metrics exporter
+  ansible.builtin.systemd:
+    name: "{{ ingress_exporter_service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Restart the ingress metrics exporter after an update
+  ansible.builtin.systemd:
+    name: "{{ ingress_exporter_service_name }}"
+    state: restarted
+  when: ingress_exporter_unit.changed
+
+- name: Wait for the ingress metrics exporter
+  ansible.builtin.uri:
+    url: "http://{{ ingress_exporter_bind }}:{{ ingress_exporter_port }}/metrics"
+    status_code: 200
+  register: ingress_exporter_health
+  retries: 24
+  delay: 3
+  until: ingress_exporter_health.status == 200
+
 - name: Report the ingress control plane
   ansible.builtin.debug:
     msg:
       - "Ingress API: http://{{ ingress_api_host }}:{{ ingress_api_port }}"
       - "Database: {{ ingress_db }}"
+      - "Metrics: http://{{ ingress_exporter_bind }}:{{ ingress_exporter_port }}/metrics"

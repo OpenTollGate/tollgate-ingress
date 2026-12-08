@@ -341,6 +341,8 @@ def validate_site(data: dict[str, Any]) -> None:
                 "agent",
                 "api_host",
                 "api_port",
+                "exporter_bind",
+                "exporter_port",
                 "version",
                 "services",
                 "extensions",
@@ -354,7 +356,11 @@ def validate_site(data: dict[str, Any]) -> None:
             port = ingress["api_port"]
             if not isinstance(port, int) or not 1 <= port <= 65535:
                 raise SiteError("spec.ingress.api_port must be 1..65535")
-        for key in ("api_host", "version"):
+        if "exporter_port" in ingress:
+            port = ingress["exporter_port"]
+            if not isinstance(port, int) or not 1 <= port <= 65535:
+                raise SiteError("spec.ingress.exporter_port must be 1..65535")
+        for key in ("api_host", "exporter_bind", "version"):
             if key in ingress and not isinstance(ingress[key], str):
                 raise SiteError(f"spec.ingress.{key} must be a string")
         service_ids: set[str] = set()
@@ -417,7 +423,9 @@ def render_site(site: dict[str, Any], out_dir: str | Path) -> dict[str, Path]:
     scrape: dict[str, Any] | None = None
     observability_vars: dict[str, Any] = {}
     if obs:
-        scrape = _render_scrape(nodes, obs, site["metadata"]["name"])
+        scrape = _render_scrape(
+            nodes, obs, site["metadata"]["name"], ingress
+        )
         observability_vars = _render_observability_vars(nodes, obs)
 
     group_vars = {
@@ -554,7 +562,10 @@ def _inventory_line(node: dict[str, Any]) -> str:
 
 
 def _render_scrape(
-    nodes: list[dict[str, Any]], obs: dict[str, Any], site_name: str
+    nodes: list[dict[str, Any]],
+    obs: dict[str, Any],
+    site_name: str,
+    ingress: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     by_name = {node["name"]: node for node in nodes}
     exporter_nodes = [
@@ -634,6 +645,24 @@ def _render_scrape(
             ],
         }
     )
+    if ingress:
+        scrape_configs.append(
+            {
+                "job_name": "ingress",
+                "static_configs": [
+                    {
+                        "targets": [
+                            f"127.0.0.1:{ingress.get('exporter_port', 9102)}"
+                        ],
+                        "labels": {
+                            **labels,
+                            "node": ingress.get("control_plane", "ingress"),
+                            "role": "ingress-control",
+                        },
+                    }
+                ],
+            }
+        )
     return {"scrape_configs": scrape_configs}
 
 
@@ -643,6 +672,8 @@ def _render_ingress_vars(ingress: dict[str, Any]) -> dict[str, Any]:
     return {
         "ingress_api_host": ingress.get("api_host", "127.0.0.1"),
         "ingress_api_port": ingress.get("api_port", 8100),
+        "ingress_exporter_bind": ingress.get("exporter_bind", "127.0.0.1"),
+        "ingress_exporter_port": ingress.get("exporter_port", 9102),
         "ingress_version": ingress.get("version", "main"),
     }
 
