@@ -8,10 +8,10 @@ Status: **`node_bond` + control-plane lease/DNS/quote/commit/meter/receipt core,
 atomic multi-leg commit, HTTP API, Cloudflare/deSEC adapters, endpoint
 health/selection, provider groups/VIPs, the Cashu settlement boundary, the
 ingress agent/synthetic probe, the nftables forward renderer/applier, nftables
-counter export, the WireGuard/FIPS profile renderers, the WireGuard peer
-applier, and the MCP stdio server implemented (2026-12-08).** The FIPS
-route/driver layer, micro-vpn/SHC adapter, and a real Cashu mint adapter are
-designed in [`docs/PLAN.md`](docs/PLAN.md) and tracked there as checklist items.
+counter export, the WireGuard/FIPS profile renderers, the WireGuard peer and
+FIPS route appliers, the MCP stdio server, and the probe timer/alert wrapper
+implemented (2026-12-08).** Fleet-host apply, the micro-vpn/SHC adapter, and a
+real Cashu mint adapter remain.
 
 ## What is here
 
@@ -131,6 +131,7 @@ and the DNS projection of that lease.
 - `NftablesApplier` — write, validate, apply and remove the rendered ruleset.
 - `CounterReader` — read `nft -j` counters and record per-lease ingress usage.
 - `WireGuardApplier` — build/apply/remove the `wg set` peer command.
+- `FipsRouteApplier` — apply/remove the IPv6 host route to a FIPS target.
 - `mcp-serve` — MCP stdio server exposing the control-plane actions.
 - CLI — `provider-add`, `service-add`, `lease-allocate`, `lease-list`,
   `lease-release`, `lease-renew`, `quote-create`, `commit-create`,
@@ -138,7 +139,7 @@ and the DNS projection of that lease.
   `group-add`, `vip-add`, `group-select`, `group-settlement`, `tunnel-add`,
   `tunnel-reconcile`, `synthetic-probe`, `forward-render`, `forward-apply`,
   `counter-sync`, `wireguard-peer-render`, `wireguard-peer-apply`,
-  `fips-forward-render`, `mcp-serve`, `dns-reconcile`.
+  `fips-forward-render`, `fips-route-apply`, `mcp-serve`, `dns-reconcile`.
 
 ```sh
 python3 -m pip install -e .

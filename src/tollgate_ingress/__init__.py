@@ -35,6 +35,7 @@ from .dataplane import (
     render_table,
 )
 from .dns import DnsProvider, DnsReconciler, JsonFileDns, MemoryDns
+from .fips import FipsRouteApplier, FipsRouteApplyResult
 from .dns_http import CloudflareDns, DeSecDns, UrllibHttp
 from .groups import (
     GROUP_TIERS,
@@ -93,6 +94,8 @@ __all__ = [
     "DataPlaneError",
     "DeSecDns",
     "DnsProvider",
+    "FipsRouteApplier",
+    "FipsRouteApplyResult",
     "ForwardPlan",
     "DnsReconciler",
     "DnsRecord",
