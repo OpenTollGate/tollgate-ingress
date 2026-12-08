@@ -17,6 +17,7 @@ import sqlite3
 from dataclasses import asdict
 from datetime import datetime
 from enum import Enum
+from pathlib import Path
 
 from .agent import (
     CommandTunnelDriver,
@@ -25,6 +26,7 @@ from .agent import (
     SyntheticProbe,
 )
 from .allocator import Conflict, LeaseAllocator, NotFound
+from .cashu import CommandCashuGateway, SettlementManager
 from .counters import CounterReader
 from .commerce import (
     CommitManager,
@@ -309,6 +311,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     receipts = commands.add_parser("receipt-list", help="list receipts")
     receipts.add_argument("--commit")
+
+    settle = commands.add_parser("settle-receipt", help="redeem a token for a receipt")
+    settle.add_argument("--receipt", required=True)
+    settle.add_argument("--token-file", required=True)
+    settle.add_argument("--command", required=True,
+                        help="wallet command; token/amount arrive via env")
 
     dns = commands.add_parser("dns-reconcile", help="sync leases to DNS")
     dns.add_argument("--zone", required=True)
@@ -751,6 +759,14 @@ def main(argv: list[str] | None = None) -> int:
             _json({"receipts": [asdict(receipt) for receipt in receipts]})
             return 0
 
+        if args.command == "settle-receipt":
+            token = Path(args.token_file).read_text().strip()
+            payment = SettlementManager(
+                store, CommandCashuGateway(args.command)
+            ).settle_receipt(args.receipt, token)
+            _json({"payment": asdict(payment)})
+            return 0
+
         if args.command == "dns-reconcile":
             dns = JsonFileDns(args.dns_file)
             result = DnsReconciler(
@@ -765,6 +781,7 @@ def main(argv: list[str] | None = None) -> int:
         Conflict,
         DataPlaneError,
         NotFound,
+        OSError,
         ValueError,
         sqlite3.IntegrityError,
     ) as exc:

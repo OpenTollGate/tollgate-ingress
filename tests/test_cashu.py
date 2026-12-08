@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from tollgate_ingress import (
+    CommandCashuGateway,
     CommitManager,
     MemoryCashu,
     MeterStore,
@@ -92,3 +93,42 @@ def test_unknown_token_fails(store, receipt) -> None:
     )
     assert payment.state == "failed"
     assert "unknown" in payment.detail
+
+
+def test_command_gateway(tmp_path) -> None:
+    script = tmp_path / "wallet.sh"
+    script.write_text(
+        "#!/bin/sh\n"
+        'if [ "$CASHU_TOKEN" = "token-ok" ]; then\n'
+        '  printf \'{"ok":true,"mint":"mint.test","amount_msat":%s}\\n\' "$CASHU_AMOUNT_MSAT"\n'
+        "else\n"
+        '  printf \'{"ok":false,"detail":"bad token"}\\n\'\n'
+        "fi\n"
+    )
+    script.chmod(0o755)
+    gateway = CommandCashuGateway(str(script), timeout=5)
+
+    ok = gateway.redeem("token-ok", 1200)
+    assert ok.ok is True
+    assert ok.mint == "mint.test"
+    assert ok.amount_msat == 1200
+
+    bad = gateway.redeem("token-bad", 1200)
+    assert bad.ok is False
+    assert "bad token" in bad.detail
+
+
+def test_command_gateway_failure_and_bad_json(tmp_path) -> None:
+    failed = tmp_path / "failed.sh"
+    failed.write_text("#!/bin/sh\necho boom >&2\nexit 2\n")
+    failed.chmod(0o755)
+    result = CommandCashuGateway(str(failed)).redeem("token", 1)
+    assert result.ok is False
+    assert "boom" in result.detail
+
+    not_json = tmp_path / "not-json.sh"
+    not_json.write_text("#!/bin/sh\necho not-json\n")
+    not_json.chmod(0o755)
+    result = CommandCashuGateway(str(not_json)).redeem("token", 1)
+    assert result.ok is False
+    assert "not JSON" in result.detail

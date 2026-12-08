@@ -12,6 +12,9 @@ payment) and return the same `CashuResult`.
 from __future__ import annotations
 
 import hashlib
+import json
+import os
+import subprocess
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
@@ -59,6 +62,58 @@ class MemoryCashu:
             )
         self.tokens.pop(token, None)
         return CashuResult(True, mint, value, "settled")
+
+
+@dataclass
+class CommandCashuGateway:
+    """Delegate redemption to an operator-provided wallet command.
+
+    The token is passed in `CASHU_TOKEN` and the amount in
+    `CASHU_AMOUNT_MSAT`, not on the command line. The command must print a JSON
+    object with `ok`, and optionally `mint`, `amount_msat` and `detail`.
+    """
+
+    command: str
+    timeout: int = 30
+    runner: object = None
+
+    def __post_init__(self) -> None:
+        if self.runner is None:
+            self.runner = subprocess.run
+
+    def redeem(self, token: str, amount_msat: int) -> CashuResult:
+        env = os.environ.copy()
+        env["CASHU_TOKEN"] = token
+        env["CASHU_AMOUNT_MSAT"] = str(amount_msat)
+        try:
+            result = self.runner(
+                self.command,
+                shell=True,
+                capture_output=True,
+                text=True,
+                env=env,
+                timeout=self.timeout,
+            )
+        except subprocess.TimeoutExpired:
+            return CashuResult(False, detail="wallet command timed out")
+        except Exception as exc:  # pragma: no cover - runner-specific
+            return CashuResult(False, detail=str(exc))
+
+        if result.returncode != 0:
+            return CashuResult(
+                False,
+                detail=(result.stderr or "wallet command failed").strip()[:500],
+            )
+        try:
+            data = json.loads((result.stdout or "").strip() or "{}")
+        except json.JSONDecodeError:
+            return CashuResult(False, detail="wallet output is not JSON")
+        return CashuResult(
+            ok=bool(data.get("ok")),
+            mint=str(data.get("mint", "")),
+            amount_msat=int(data.get("amount_msat", 0)),
+            detail=str(data.get("detail", "")),
+        )
 
 
 class SettlementManager:

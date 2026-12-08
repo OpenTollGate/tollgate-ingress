@@ -21,7 +21,13 @@ from .agent import (
 )
 from .allocator import Conflict, LeaseAllocator, LeaseError, NoPortAvailable, NotFound
 from .apply import ApplyResult, DataPlaneError, NftablesApplier
-from .cashu import CashuGateway, CashuResult, MemoryCashu, SettlementManager
+from .cashu import (
+    CashuGateway,
+    CashuResult,
+    CommandCashuGateway,
+    MemoryCashu,
+    SettlementManager,
+)
 from .counters import CounterReader, LeaseCounter, parse_nft_json
 from .commerce import (
     CommitManager,
@@ -90,6 +96,7 @@ __all__ = [
     "CashuPayment",
     "CashuResult",
     "CloudflareDns",
+    "CommandCashuGateway",
     "CommandTunnelDriver",
     "Commit",
     "CommitManager",

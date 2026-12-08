@@ -6,13 +6,13 @@ OpenWrt.
 
 Status: **`node_bond` + control-plane lease/DNS/quote/commit/meter/receipt core,
 atomic multi-leg commit, HTTP API, Cloudflare/deSEC adapters, endpoint
-health/selection, provider groups/VIPs, the Cashu settlement boundary, the
-ingress agent/synthetic probe, the nftables forward renderer/applier, nftables
-counter export, the WireGuard/FIPS profile renderers, the WireGuard peer and
-FIPS route appliers, the MicroVpn/Shc allocation adapters, the MCP stdio
-server, and the probe timer/alert wrapper implemented (2026-12-08).**
-Fleet-host apply, provider API integration, and a real Cashu mint adapter
-remain.
+health/selection, provider groups/VIPs, the Cashu settlement boundary and
+command gateway, the ingress agent/synthetic probe, the nftables forward
+renderer/applier, nftables counter export, the WireGuard/FIPS profile
+renderers, the WireGuard peer and FIPS route appliers, the MicroVpn/Shc
+allocation adapters, the MCP stdio server, and the probe timer/alert wrapper
+implemented (2026-12-08).** Fleet-host apply, provider API integration, and a
+native Cashu mint adapter remain.
 
 ## What is here
 
@@ -116,6 +116,8 @@ and the DNS projection of that lease.
   exhaustion, and a receipt total ready for Cashu settlement.
 - `SettlementManager` / `MemoryCashu` — receipt settlement through a gateway;
   the token is hashed, never stored; settled receipts cannot be charged twice.
+- `CommandCashuGateway` — delegate redemption to a wallet CLI (token/amount via
+  env, JSON result).
 - `DnsReconciler` — `A`/`AAAA`, an ownership `TXT`, optional `PTR`; creates,
   updates, and deletes only owned records after a grace period.
 - DNS adapters — `MemoryDns`, `JsonFileDns`, `CloudflareDns`, `DeSecDns`.
@@ -142,7 +144,8 @@ and the DNS projection of that lease.
   `group-add`, `vip-add`, `group-select`, `group-settlement`, `tunnel-add`,
   `tunnel-reconcile`, `synthetic-probe`, `forward-render`, `forward-apply`,
   `counter-sync`, `wireguard-peer-render`, `wireguard-peer-apply`,
-  `fips-forward-render`, `fips-route-apply`, `mcp-serve`, `dns-reconcile`.
+  `fips-forward-render`, `fips-route-apply`, `settle-receipt`, `mcp-serve`,
+  `dns-reconcile`.
 
 ```sh
 python3 -m pip install -e .
