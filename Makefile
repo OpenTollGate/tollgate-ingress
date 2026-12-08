@@ -14,6 +14,7 @@ yaml:
 ansible:
 	cd ansible && ANSIBLE_CONFIG=./ansible.cfg ansible-playbook -i inventory/example.yml playbooks/node-bond.yml --syntax-check
 	cd ansible && ANSIBLE_CONFIG=./ansible.cfg ansible-playbook -i inventory/example.yml playbooks/observability.yml --syntax-check
+	cd ansible && ANSIBLE_CONFIG=./ansible.cfg ansible-playbook -i inventory/example.yml playbooks/ingress.yml --syntax-check
 
 site:
 	PYTHONPATH=src python3 -m tollgate_ingress.cli site-validate --site sites/hermes/site.yaml

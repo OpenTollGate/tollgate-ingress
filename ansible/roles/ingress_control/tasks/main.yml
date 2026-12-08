@@ -1,0 +1,77 @@
+---
+- name: Install git and Python venv support
+  ansible.builtin.apt:
+    name:
+      - git
+      - python3-venv
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the ingress base directory
+  ansible.builtin.file:
+    path: "{{ ingress_base_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Check out the ingress control plane
+  ansible.builtin.git:
+    repo: "{{ ingress_repo }}"
+    dest: "{{ ingress_src_dir }}"
+    version: "{{ ingress_version }}"
+    force: true
+
+- name: Create the virtualenv
+  ansible.builtin.command: python3 -m venv "{{ ingress_venv }}"
+  args:
+    creates: "{{ ingress_venv }}/bin/python"
+
+- name: Install the control plane with the API extras
+  ansible.builtin.pip:
+    name: "{{ ingress_src_dir }}[api]"
+    virtualenv: "{{ ingress_venv }}"
+    state: present
+
+- name: Initialize the ingress database
+  ansible.builtin.command: "{{ ingress_venv }}/bin/tollgate-ingress --db {{ ingress_db }} init"
+  args:
+    creates: "{{ ingress_db }}"
+
+- name: Install the API service
+  ansible.builtin.template:
+    src: tollgate-ingress-api.service.j2
+    dest: "/etc/systemd/system/{{ ingress_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  register: ingress_unit
+
+- name: Enable and start the API
+  ansible.builtin.systemd:
+    name: "{{ ingress_service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Restart the API after an update
+  ansible.builtin.systemd:
+    name: "{{ ingress_service_name }}"
+    state: restarted
+  when: ingress_unit.changed
+
+- name: Wait for the API health endpoint
+  ansible.builtin.uri:
+    url: "http://{{ ingress_api_host }}:{{ ingress_api_port }}/health"
+    status_code: 200
+  register: ingress_health
+  retries: 24
+  delay: 3
+  until: ingress_health.status == 200
+
+- name: Report the ingress control plane
+  ansible.builtin.debug:
+    msg:
+      - "Ingress API: http://{{ ingress_api_host }}:{{ ingress_api_port }}"
+      - "Database: {{ ingress_db }}"

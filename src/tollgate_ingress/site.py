@@ -336,12 +336,27 @@ def validate_site(data: dict[str, Any]) -> None:
         ingress = _mapping(spec["ingress"], "spec.ingress")
         _reject_unknown(
             ingress,
-            {"control_plane", "agent", "services", "extensions"},
+            {
+                "control_plane",
+                "agent",
+                "api_host",
+                "api_port",
+                "version",
+                "services",
+                "extensions",
+            },
             "spec.ingress",
         )
         for key in ("control_plane", "agent"):
             if key in ingress and ingress[key] not in node_by_name:
                 raise SiteError(f"spec.ingress.{key} references unknown node {ingress[key]!r}")
+        if "api_port" in ingress:
+            port = ingress["api_port"]
+            if not isinstance(port, int) or not 1 <= port <= 65535:
+                raise SiteError("spec.ingress.api_port must be 1..65535")
+        for key in ("api_host", "version"):
+            if key in ingress and not isinstance(ingress[key], str):
+                raise SiteError(f"spec.ingress.{key} must be a string")
         service_ids: set[str] = set()
         for index, service in enumerate(_list(ingress, "services", required=False)):
             where = f"spec.ingress.services[{index}]"
@@ -417,6 +432,7 @@ def render_site(site: dict[str, Any], out_dir: str | Path) -> dict[str, Path]:
         "observability": obs,
         "ingress": ingress,
         **observability_vars,
+        **_render_ingress_vars(ingress),
     }
     if scrape is not None:
         group_vars["obs_scrape_config"] = scrape
@@ -619,6 +635,16 @@ def _render_scrape(
         }
     )
     return {"scrape_configs": scrape_configs}
+
+
+def _render_ingress_vars(ingress: dict[str, Any]) -> dict[str, Any]:
+    if not ingress:
+        return {}
+    return {
+        "ingress_api_host": ingress.get("api_host", "127.0.0.1"),
+        "ingress_api_port": ingress.get("api_port", 8100),
+        "ingress_version": ingress.get("version", "main"),
+    }
 
 
 def _render_observability_vars(

@@ -1,0 +1,15 @@
+---
+# TollGate ingress control plane (FastAPI + SQLite).
+#
+# The package is installed from the same repository, pinned to a version, and
+# exposed on loopback only. The site's ingress.control_plane node is selected by
+# the playbook; no address is hardcoded here.
+ingress_repo: https://github.com/OpenTollGate/tollgate-ingress.git
+ingress_version: main
+ingress_base_dir: /opt/tollgate-ingress
+ingress_src_dir: "{{ ingress_base_dir }}/src"
+ingress_venv: "{{ ingress_base_dir }}/venv"
+ingress_db: "{{ ingress_base_dir }}/ingress.db"
+ingress_api_host: 127.0.0.1
+ingress_api_port: 8100
+ingress_service_name: tollgate-ingress-api

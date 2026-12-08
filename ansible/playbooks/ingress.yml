@@ -1,0 +1,8 @@
+---
+# TollGate ingress control plane. Site-specific inputs (the control-plane node,
+# API port) come from the rendered site inventory/group_vars.
+- name: TollGate ingress control plane
+  hosts: ingress_control
+  become: true
+  roles:
+    - ingress_control
