@@ -2,8 +2,8 @@
 
 Status: **implemented and tested (2026-12-08).** This is the lease + DNS
 projection core plus quote/commit, directional meters, receipts, the HTTP API,
-and Cloudflare/deSEC adapters. Cashu settlement, health checks and the MCP
-server are next.
+Cloudflare/deSEC adapters, and endpoint health/selection. Cashu settlement and
+the MCP server are next.
 
 ## Why this slice
 
@@ -101,6 +101,17 @@ Both HTTP adapters derive `owned` from the `_lease.<name>` TXT marker, so the
 reconciler can delete only records created by this control plane. Tokens must be
 scoped to the zone and are never read from git.
 
+## Endpoint health and selection
+
+An `Endpoint` is one address at which a service is reachable: path, priority and
+health. `EndpointSelector.select` picks the highest-priority `up` endpoint, with
+the endpoint id as a deterministic tie-break. `allow_unknown` includes
+`unknown` when nothing is confirmed up.
+
+`probe_all` runs a `Prober` over every endpoint and updates health. `HttpProbe`
+is a simple full-path probe with an injectable opener; the ingress agent or a
+timer can run it. `mark` sets `up`/`down`/`unknown` from an external check.
+
 ## CLI
 
 ```sh
@@ -123,6 +134,9 @@ tollgate-ingress --db ingress.db meter-record \
   --lease lease-... --direction egress --bytes 100
 tollgate-ingress --db ingress.db receipt-create \
   --commit commit-... --lease lease-...
+tollgate-ingress --db ingress.db endpoint-add \
+  --id e1 --service web --public-ip 203.0.113.10 --priority 100 --health up
+tollgate-ingress --db ingress.db endpoint-select --service web
 tollgate-ingress --db ingress.db dns-reconcile \
   --zone ingress.example --dns-file dns.json
 tollgate-ingress --db ingress.db lease-release --id lease-...
@@ -153,6 +167,10 @@ Endpoints:
 | `GET` | `/v1/leases/{id}/meters` | directional meters |
 | `POST` | `/v1/meters` | record usage |
 | `GET/POST` | `/v1/receipts` | list/create a receipt |
+| `GET` | `/v1/services/{id}/endpoints` | list endpoints |
+| `POST` | `/v1/endpoints` | add an endpoint |
+| `POST` | `/v1/endpoints/{id}/health` | set endpoint health |
+| `GET` | `/v1/services/{id}/endpoints/select` | select the best healthy endpoint |
 | `POST` | `/v1/dns/reconcile` | project leases into DNS |
 
 Errors are explicit: `404` not found, `409` conflict or quote not open, `410`
@@ -174,6 +192,7 @@ The suite covers:
 - directional meters, quota exhaustion, receipt totals;
 - DNS create/update/delete, ownership, grace and PTR;
 - Cloudflare and deSEC request/response mapping and ownership marking;
+- endpoint selection, health marking, probing and the HTTP probe URL;
 - the CLI flows;
 - the HTTP API flow and explicit error codes.
 
@@ -184,6 +203,6 @@ The suite covers:
   leg in the receipt.
 - MCP server over the same actions.
 - A DuckDNS adapter if that provider is needed.
-- Health checks and endpoint selection.
+- A synthetic external ingress probe and the ingress agent.
 - Abuse/AUP controls and rate limits.
 - The FIPS and WireGuard data-plane adapters that render a lease into a forward.

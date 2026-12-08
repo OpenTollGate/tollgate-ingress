@@ -12,7 +12,7 @@ For a custom database, build the app with `create_app(store, dns, zone)`.
 from __future__ import annotations
 
 from dataclasses import asdict
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -30,7 +30,9 @@ from .commerce import (
     ReceiptManager,
 )
 from .dns import DnsProvider, DnsReconciler, MemoryDns
+from .health import EndpointSelector
 from .models import (
+    Endpoint,
     LeaseState,
     MeterDirection,
     Protocol,
@@ -61,6 +63,19 @@ class ServiceIn(BaseModel):
     target: str = ""
     dns_name: str = ""
     tls_mode: str = "none"
+
+
+class EndpointIn(BaseModel):
+    id: str
+    service_id: str
+    public_ip: str
+    path: str = "direct"
+    health: Literal["up", "down", "unknown"] = "unknown"
+    priority: int = 100
+
+
+class EndpointHealthIn(BaseModel):
+    health: Literal["up", "down", "unknown"]
 
 
 class QuoteIn(BaseModel):
@@ -188,6 +203,31 @@ def create_app(
     @app.post("/v1/services", status_code=201)
     def add_service(body: ServiceIn) -> Any:
         return _out(store.add_service(Service(**body.model_dump())))
+
+    @app.get("/v1/services/{service_id}/endpoints")
+    def list_endpoints(service_id: str) -> list[Any]:
+        return [
+            _out(endpoint) for endpoint in store.list_endpoints(service_id)
+        ]
+
+    @app.post("/v1/endpoints", status_code=201)
+    def add_endpoint(body: EndpointIn) -> Any:
+        return _out(store.add_endpoint(Endpoint(**body.model_dump())))
+
+    @app.post("/v1/endpoints/{endpoint_id}/health")
+    def mark_endpoint(endpoint_id: str, body: EndpointHealthIn) -> Any:
+        return _out(EndpointSelector(store).mark(endpoint_id, body.health))
+
+    @app.get("/v1/services/{service_id}/endpoints/select")
+    def select_endpoint(
+        service_id: str, allow_unknown: bool = False
+    ) -> Any:
+        endpoint = EndpointSelector(store).select(
+            service_id, allow_unknown=allow_unknown
+        )
+        if endpoint is None:
+            raise NotFound(f"no healthy endpoint for service: {service_id}")
+        return _out(endpoint)
 
     @app.get("/v1/quotes")
     def list_quotes(state: QuoteState | None = None) -> list[Any]:

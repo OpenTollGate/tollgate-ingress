@@ -17,10 +17,12 @@ from .commerce import (
 )
 from .dns import DnsProvider, DnsReconciler, JsonFileDns, MemoryDns
 from .dns_http import CloudflareDns, DeSecDns, UrllibHttp
+from .health import EndpointSelector, HttpProbe, Prober
 from .models import (
     Commit,
     DnsRecord,
     DnsRecordType,
+    Endpoint,
     Lease,
     LeaseState,
     Meter,
@@ -50,6 +52,9 @@ __all__ = [
     "DnsReconciler",
     "DnsRecord",
     "DnsRecordType",
+    "Endpoint",
+    "EndpointSelector",
+    "HttpProbe",
     "JsonFileDns",
     "Lease",
     "LeaseAllocator",
@@ -61,6 +66,7 @@ __all__ = [
     "MeterStore",
     "NoPortAvailable",
     "NotFound",
+    "Prober",
     "Protocol",
     "Provider",
     "Quote",

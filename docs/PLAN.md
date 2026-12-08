@@ -58,8 +58,8 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   [Always-working ingress](https://github.com/OpenTollGate/tollgate-ingress/blob/main/docs/blog/2026-12-08-always-working-ingress.md).
 - Control-plane core: SQLite lease store, allocator, DNS reconciler,
   quote/commit, directional meters, receipts, CLI, HTTP API, Cloudflare/deSEC
-  adapters, and 37 tests in `src/tollgate_ingress` and `tests/`; documented in
-  `docs/CONTROL-PLANE.md`.
+  adapters, endpoint health/selection, and 45 tests in `src/tollgate_ingress`
+  and `tests/`; documented in `docs/CONTROL-PLANE.md`.
 - Verified on x280 (Ubuntu 24.04, MPTCP on): two endpoints and per-source rules,
   main default unchanged, teardown clean. MT6000: supervisor syntax and
   read-only status.
@@ -583,12 +583,12 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [x] HTTP API over the store (providers, services, quotes, commits, leases,
       meters, receipts, DNS).
 - [x] Real DNS adapters: Cloudflare and deSEC, with ownership markers.
+- [x] Endpoint health, probing and priority selection.
 - [x] Checklist converted to this live tracker.
 
 ### Next (unblocked, in order)
 
 - [ ] **P1** Cashu/L402 settlement from receipts; packages and top-ups.
-- [ ] **P1** Health checks and endpoint-set selection.
 - [ ] **P1** Atomic multi-leg commit and per-leg receipt attribution.
 - [ ] **P1** TUN/TPROXY steering adapter for laptops.
 - [ ] **P1** Apply `node_bond` on x280/MT6000 with a real paid server; measure
