@@ -51,9 +51,11 @@ def test_supervisor_is_portable_and_safe() -> None:
         "trap",
     ):
         assert needle in script, needle
-    # It must not replace or flush the main default route.
+    # It must not replace or flush the main default route, and must delete only
+    # its own source/table rules.
     assert "ip route replace default via \"$gw\" dev \"$iface\"" in script
     assert "ip route flush table" in script
+    assert 'ip rule del from "$addr"/32 lookup "$table"' in script
     subprocess.run(["sh", "-n", str(ROLE / "files/node-bond-supervisor.sh")], check=True)
 
 

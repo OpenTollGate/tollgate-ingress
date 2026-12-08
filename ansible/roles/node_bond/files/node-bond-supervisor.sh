@@ -146,7 +146,8 @@ tick() {
 		# through this adapter, not the main default.
 		ip route replace default via "$gw" dev "$iface" table "$table" 2>/dev/null || true
 		ip route replace "$cidr" dev "$iface" src "$addr" table "$table" 2>/dev/null || true
-		ip rule del from "$addr"/32 2>/dev/null || true
+		# Delete only this source/table pair, never unrelated rules.
+		ip rule del from "$addr"/32 lookup "$table" 2>/dev/null || true
 		ip rule add from "$addr"/32 lookup "$table" pref "$pref" 2>/dev/null || true
 
 		if ! ip mptcp endpoint show 2>/dev/null | awk -v a="$addr" '$1 == a { found=1 } END { exit !found }'; then
@@ -169,7 +170,7 @@ tick() {
 		printf '%s' "$new" | grep -q "^$addr " && continue
 		id=$(ip mptcp endpoint show 2>/dev/null | awk -v a="$addr" '$1 == a { print $3; exit }')
 		[ -n "$id" ] && ip mptcp endpoint delete id "$id" 2>/dev/null || true
-		ip rule del from "$addr"/32 2>/dev/null || true
+		ip rule del from "$addr"/32 lookup "$table" 2>/dev/null || true
 		ip route flush table "$table" 2>/dev/null || true
 		log "removed stale endpoint $addr on $iface"
 	done
@@ -185,7 +186,7 @@ teardown() {
 			[ -n "$addr" ] || continue
 			id=$(ip mptcp endpoint show 2>/dev/null | awk -v a="$addr" '$1 == a { print $3; exit }')
 			[ -n "$id" ] && ip mptcp endpoint delete id "$id" 2>/dev/null || true
-			ip rule del from "$addr"/32 2>/dev/null || true
+			ip rule del from "$addr"/32 lookup "$table" 2>/dev/null || true
 			ip route flush table "$table" 2>/dev/null || true
 		done < "$MANAGED"
 	fi
