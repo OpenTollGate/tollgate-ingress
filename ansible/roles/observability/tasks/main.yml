@@ -163,6 +163,43 @@
     exit 1
   changed_when: false
 
+- name: Install the MT6000 exporter tunnel
+  ansible.builtin.template:
+    src: mt6000-exporter-tunnel.service.j2
+    dest: /etc/systemd/system/mt6000-exporter-tunnel.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: obs_mt6000_tunnel_unit
+  when: obs_mt6000_tunnel_enabled | bool
+
+- name: Enable the MT6000 exporter tunnel
+  ansible.builtin.systemd:
+    name: mt6000-exporter-tunnel
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: obs_mt6000_tunnel_enabled | bool
+
+- name: Restart the MT6000 exporter tunnel after an update
+  ansible.builtin.systemd:
+    name: mt6000-exporter-tunnel
+    state: restarted
+  when:
+    - obs_mt6000_tunnel_enabled | bool
+    - obs_mt6000_tunnel_unit.changed
+
+- name: Wait for the MT6000 exporter tunnel
+  ansible.builtin.shell: |
+    set -e
+    for i in $(seq 1 30); do
+      ss -lntp 2>/dev/null | grep -q ':{{ obs_mt6000_tunnel_local_port }}' && exit 0
+      sleep 2
+    done
+    exit 1
+  changed_when: false
+  when: obs_mt6000_tunnel_enabled | bool
+
 - name: Converge the observability stack
   community.docker.docker_compose_v2:
     project_src: "{{ obs_stack_dir }}"

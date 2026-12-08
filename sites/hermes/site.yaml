@@ -19,6 +19,8 @@ spec:
       addresses:
         lan: 192.168.50.1
         fips: "fd0c:5229:7458:c02b:3cb4:9213:3a11:25d0"
+      ssh:
+        user: root
       dhcp:
         interface: br-lan
         range: 100-249
@@ -40,6 +42,8 @@ spec:
       roles: [wan-gateway, dhcp-server]
       addresses:
         lan: 192.168.1.1
+      ssh:
+        user: root
       dhcp:
         interface: lan
         range: 251-251
@@ -52,6 +56,8 @@ spec:
       roles: [bond-exporter]
       addresses:
         fips: "fd36:3c0f:d6f:8029:ea50:958b:672e:bb0"
+      ssh:
+        user: c08r4d0r
 
     - name: hermes-nvme
       roles: [observability, ingress-control, ingress-agent]
@@ -138,6 +144,19 @@ spec:
     mt6000_exporter_port: 9101
     vps_exporter_tunnel_port: 19100
     node_exporter_port: 9190
+    # The exporter runs on x280 behind the MT6000 NAT. Reach it over the
+    # existing x280 -> hermes-nvme reverse SSH tunnel (127.0.0.1:2222) instead
+    # of depending on an ad-hoc FIPS peer path.
+    mt6000_tunnel:
+      enabled: true
+      host: 127.0.0.1
+      port: 2222
+      user: c08r4d0r
+      key: /home/debian/.ssh/id_fleet
+      # The exporter binds only to x280's FIPS address.
+      remote_host: "fd36:3c0f:d6f:8029:ea50:958b:672e:bb0"
+      local_port: 19101
+      remote_port: 9101
     tls_pending_until: "2026-12-08T23:30:59Z"
 
   ingress:

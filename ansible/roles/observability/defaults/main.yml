@@ -42,3 +42,13 @@ obs_vps_user: hermes-deploy
 obs_vps_ssh_key: /home/debian/.ssh/id_fleet
 obs_vps_exporter_local_port: 19100
 obs_vps_exporter_remote_port: 9100
+
+# Local user that owns the exporter reverse tunnel.
+obs_tunnel_user: debian
+obs_mt6000_tunnel_enabled: false
+obs_mt6000_tunnel_host: 127.0.0.1
+obs_mt6000_tunnel_port: 2222
+obs_mt6000_tunnel_user: ""
+obs_mt6000_tunnel_key: /home/debian/.ssh/id_fleet
+obs_mt6000_tunnel_local_port: 19101
+obs_mt6000_tunnel_remote_port: 9101
