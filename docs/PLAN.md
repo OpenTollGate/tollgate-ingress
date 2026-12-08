@@ -63,10 +63,11 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   quote/commit, atomic multi-leg commit, directional meters, receipts, Cashu
   settlement boundary, CLI, HTTP API, Cloudflare/deSEC adapters, endpoint
   health/selection, provider groups/VIPs, ingress agent/synthetic probe, and
-  nftables forward renderer (IPv4/IPv6) and WireGuard/FIPS profile renderers;
-  80 tests (+1 privileged nft skip) in `src/tollgate_ingress` and `tests/`;
-  documented in `docs/CONTROL-PLANE.md`, `docs/INGRESS-AGENT.md`,
-  `docs/DATAPLANE.md` and `docs/PROFILES.md`.
+  nftables forward renderer (IPv4/IPv6), WireGuard/FIPS profile renderers, and
+  MCP stdio server; 84 tests (+1 privileged nft skip) in
+  `src/tollgate_ingress` and `tests/`; documented in
+  `docs/CONTROL-PLANE.md`, `docs/INGRESS-AGENT.md`, `docs/DATAPLANE.md`,
+  `docs/PROFILES.md` and `docs/MCP.md`.
 - `node_bond` TUN/TPROXY mode: `ss-redir`, nftables output redirect, forwarded
   TPROXY, fwmark/local route, server/local-subnet exclusions, and
   `nft -c` validation; documented in `docs/NODE-BOND.md`.
@@ -608,6 +609,7 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [x] Data-plane renderer: lease → validated nftables DNAT rule for a FIPS or
       WireGuard target, IPv4 and IPv6.
 - [x] WireGuard peer and FIPS target profile renderers.
+- [x] MCP stdio server over the control-plane actions.
 - [x] Checklist converted to this live tracker.
 
 ### Next (unblocked, in order)
@@ -624,7 +626,7 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] **P2** FIPS ingress PR in `fips-exit-gate`; no FIPS core change.
 - [ ] **P2** WireGuard/FIPS data-plane drivers: peer creation, route/interface
       apply, and the micro-vpn/SHC adapter.
-- [ ] **P2** MCP server over the same control-plane actions.
+- [ ] **P2** MCP network transport/auth if needed.
 - [ ] **P2** DuckDNS adapter if that provider is needed.
 - [ ] **P3** Dogfood a VPS public port with a Cashu package; measure.
 
