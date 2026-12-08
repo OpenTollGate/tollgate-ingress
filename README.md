@@ -6,13 +6,13 @@ OpenWrt.
 
 Status: **`node_bond` + control-plane lease/DNS/quote/commit/meter/receipt core,
 atomic multi-leg commit, HTTP API, Cloudflare/deSEC adapters, endpoint
-health/selection, provider groups/VIPs, the Cashu settlement boundary and
-command gateway, the ingress agent/synthetic probe, the nftables forward
-renderer/applier, nftables counter export, the WireGuard/FIPS profile
-renderers, the WireGuard peer and FIPS route appliers, the MicroVpn/Shc
-allocation adapters, the MCP stdio server, and the probe timer/alert wrapper
-implemented (2026-12-08).** Fleet-host apply, provider API integration, and a
-native Cashu mint adapter remain.
+health/selection, provider groups/VIPs, the Cashu settlement boundary, command
+gateway and test-only mint/wallet deployment, the ingress agent/synthetic
+probe, the nftables forward renderer/applier, nftables counter export, the
+WireGuard/FIPS profile renderers, the WireGuard peer and FIPS route appliers,
+the MicroVpn/Shc allocation adapters, the MCP stdio server, and the probe
+timer/alert wrapper implemented (2026-12-08).** Fleet-host apply, provider API
+integration, and a native production Cashu mint adapter remain.
 
 ## What is here
 
@@ -118,6 +118,8 @@ and the DNS projection of that lease.
   the token is hashed, never stored; settled receipts cannot be charged twice.
 - `CommandCashuGateway` — delegate redemption to a wallet CLI (token/amount via
   env, JSON result).
+- `cashu_fake_mint` Ansible role — test-only fake mint + wallet, deployed on
+  `hermes-nvme` and verified through receipt settlement.
 - `DnsReconciler` — `A`/`AAAA`, an ownership `TXT`, optional `PTR`; creates,
   updates, and deletes only owned records after a grace period.
 - DNS adapters — `MemoryDns`, `JsonFileDns`, `CloudflareDns`, `DeSecDns`.
