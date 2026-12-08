@@ -36,6 +36,7 @@ from .commerce import (
 from .apply import DataPlaneError, NftablesApplier
 from .dataplane import make_forward_plan, render_forward
 from .dns import DnsReconciler, JsonFileDns
+from .fips import FipsRouteApplier
 from .groups import GROUP_TIERS, VIP_KINDS, GroupSelector
 from .health import EndpointSelector, HttpProbe
 from .mcp import serve as mcp_serve
@@ -278,6 +279,14 @@ def build_parser() -> argparse.ArgumentParser:
     wga.add_argument("--remove", action="store_true")
     wga.add_argument("--apply", action="store_true",
                      help="run wg set; default is a dry run")
+
+    fips_route = commands.add_parser("fips-route-apply", help="apply/remove a FIPS host route")
+    fips_route.add_argument("--target", required=True)
+    fips_route.add_argument("--interface", default="fips0")
+    fips_route.add_argument("--metric", type=int)
+    fips_route.add_argument("--remove", action="store_true")
+    fips_route.add_argument("--apply", action="store_true",
+                            help="run ip -6 route; default is a dry run")
 
     fips = commands.add_parser("fips-forward-render", help="render a FIPS IPv6 forward")
     fips.add_argument("--lease", required=True)
@@ -679,6 +688,24 @@ def main(argv: list[str] | None = None) -> int:
                         persistent_keepalive=args.keepalive,
                     ),
                     args.interface,
+                    dry_run=not args.apply,
+                )
+            _json({"result": result.as_dict()})
+            return 0
+
+        if args.command == "fips-route-apply":
+            applier = FipsRouteApplier()
+            if args.remove:
+                result = applier.remove(
+                    args.target,
+                    args.interface,
+                    dry_run=not args.apply,
+                )
+            else:
+                result = applier.apply(
+                    args.target,
+                    args.interface,
+                    metric=args.metric,
                     dry_run=not args.apply,
                 )
             _json({"result": result.as_dict()})

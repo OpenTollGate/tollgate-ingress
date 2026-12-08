@@ -64,6 +64,21 @@ ip6 daddr 2001:db8::10 tcp dport 10000 counter dnat to [fd00::1]:8080 comment "l
   therefore needs an IPv6 public ingress address; an IPv4 public address plus a
   FIPS target needs a proxy, not plain DNAT.
 
+### Apply the FIPS route
+
+```sh
+# dry run: print the route command
+tollgate-ingress --db ingress.db fips-route-apply \
+  --target fd00::1 --interface fips0
+
+# apply / remove
+... --apply
+... --remove --apply
+```
+
+`FipsRouteApplier` runs `ip -6 route replace fd00::1/128 dev fips0` (or `del`).
+It does not create the FIPS identity or interface; the FIPS daemon owns those.
+
 ## Scope
 
 - No WireGuard key generation, peer creation, or interface management.

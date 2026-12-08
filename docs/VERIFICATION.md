@@ -57,6 +57,19 @@ wg set wg0 peer mWNOf6wZkiRR/vF3F4Aie5S77zYrWwcpKVL1IpXYp3w= \
 `wg show wg0` listed the peer with the expected allowed IP, endpoint and
 keepalive. The `build_remove` command removed it; `wg show` then listed no peers.
 
+### FIPS route
+
+Created a dummy `fips0` in the container and used the applier command:
+
+```text
+ip -6 route replace fd00::1/128 dev fips0
+ip -6 route show fd00::1
+# fd00::1 dev fips0 metric 1024 pref medium
+ip -6 route del fd00::1/128 dev fips0
+```
+
+The route disappeared after the remove command.
+
 ### Limit
 
 This is an isolated container netns, not the fleet ingress host. It proves the
