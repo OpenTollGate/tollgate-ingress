@@ -10,8 +10,9 @@ health/selection, provider groups/VIPs, the Cashu settlement boundary, command
 gateway and test-only mint/wallet deployment, the ingress agent/synthetic
 probe, the nftables forward renderer/applier, nftables counter export, the
 WireGuard/FIPS profile renderers, the WireGuard peer and FIPS route appliers,
-the MicroVpn/Shc allocation adapters, the MCP stdio server, and the probe
-timer/alert wrapper implemented (2026-12-08).** Fleet-host apply, provider API
+the MicroVpn/Shc allocation adapters, the MCP stdio server, the probe
+timer/alert wrapper, and a public-ingress dogfood on `hermes-nvme`
+implemented (2026-12-08).** Permanent ingress deployment, provider API
 integration, and a native production Cashu mint adapter remain.
 
 ## What is here

@@ -67,11 +67,12 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   export, WireGuard/FIPS profile renderers, WireGuard peer applier, MCP stdio
   server, a probe systemd timer/alert wrapper, the FIPS route applier,
   MicroVpn/Shc allocation adapters, a Cashu command gateway, and a test-only
-  fake mint/wallet deployment on `hermes-nvme`; 116 tests (+1 privileged nft
-  skip) in `src/tollgate_ingress` and `tests/`; documented in
+  fake mint/wallet deployment on `hermes-nvme`, and a public-ingress dogfood
+  on that host; 116 tests (+1 privileged nft skip) in
+  `src/tollgate_ingress` and `tests/`; documented in
   `docs/CONTROL-PLANE.md`, `docs/INGRESS-AGENT.md`, `docs/DATAPLANE.md`,
-  `docs/PROFILES.md`, `docs/ADAPTERS.md`, `docs/CASHU.md`, `docs/MCP.md` and
-  `docs/VERIFICATION.md`.
+  `docs/PROFILES.md`, `docs/ADAPTERS.md`, `docs/CASHU.md`,
+  `docs/OMR-TOKEN-ROTATION.md`, `docs/MCP.md` and `docs/VERIFICATION.md`.
 - `node_bond` TUN/TPROXY mode: `ss-redir`, nftables output redirect, forwarded
   TPROXY, fwmark/local route, server/local-subnet exclusions, and
   `nft -c` validation; documented in `docs/NODE-BOND.md`.
@@ -628,6 +629,9 @@ Create the repo (org admin confirmed; does not exist yet) and build:
       remains blocked on a mint endpoint and buildable library.
 - [x] Test-only fake Cashu mint + wallet deployed on `hermes-nvme`; end-to-end
       receipt settlement verified.
+- [x] Public ingress dogfood on `hermes-nvme`: external HTTP 200, ingress/egress
+      counters, full cleanup.
+- [x] OMR admin JWT rotated; router token updated; tunnel stayed up.
 - [x] Checklist converted to this live tracker.
 
 ### Next (unblocked, in order)
@@ -639,11 +643,13 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] **P2** ConWrt `port-forward` merge and hardware apply.
 - [ ] **P2** ConWrt `ddns.py` AAAA/IPv6, TTL, and direct-ingress mode.
 - [ ] **P2** ConWrt `paid_ingress` preset and lease-semantics alignment.
-- [ ] **P2** Apply and verify on the fleet ingress host (container verification
-      is done).
+- [ ] **P2** Permanent ingress deployment on a dedicated host with DNS/TLS and
+      a Cashu package.
 - [ ] **P2** Per-port/per-service accounting breakdown.
 - [ ] **P2** FIPS ingress PR in `fips-exit-gate`; no FIPS core change.
-- [ ] **P2** Micro-vpn/SHC provider API integration and fleet-host apply.
+- [ ] **P2** Micro-vpn/SHC provider API integration.
+- [ ] **P2** `tg-mptcp-server` paid-provider role: per-lease credentials,
+      Role B/peer identity, Cashu settlement; E2-R gate.
 - [ ] **P2** MCP network transport/auth if needed.
 - [ ] **P2** DuckDNS adapter if that provider is needed.
 - [ ] **P3** Dogfood a VPS public port with a Cashu package; measure.
