@@ -1,9 +1,9 @@
 # Control plane — first slice
 
 Status: **implemented and tested (2026-12-08).** This is the lease + DNS
-projection core plus quote/commit, directional meters and receipts. Cashu
-settlement, real DNS provider adapters, health checks and the HTTP/MCP API are
-next.
+projection core plus quote/commit, directional meters, receipts, the HTTP API,
+and Cloudflare/deSEC adapters. Cashu settlement, health checks and the MCP
+server are next.
 
 ## Why this slice
 
@@ -90,6 +90,17 @@ them back.
 TLS is not implemented here. The plan is DNS-01 or a wildcard certificate, so an
 IP change does not break issuance.
 
+## DNS providers
+
+- `MemoryDns` / `JsonFileDns` — tests and local runs.
+- `CloudflareDns(token, zone)` — Cloudflare API with a bearer token; the zone
+  id is resolved from the zone name unless supplied.
+- `DeSecDns(token, zone)` — deSEC rrsets API with a `Token` header.
+
+Both HTTP adapters derive `owned` from the `_lease.<name>` TXT marker, so the
+reconciler can delete only records created by this control plane. Tokens must be
+scoped to the zone and are never read from git.
+
 ## CLI
 
 ```sh
@@ -162,6 +173,7 @@ The suite covers:
 - quote expiry, commit idempotency, commit conflict rollback;
 - directional meters, quota exhaustion, receipt totals;
 - DNS create/update/delete, ownership, grace and PTR;
+- Cloudflare and deSEC request/response mapping and ownership marking;
 - the CLI flows;
 - the HTTP API flow and explicit error codes.
 
@@ -171,8 +183,7 @@ The suite covers:
 - Multi-leg commit: buy several services/legs atomically and attribute each
   leg in the receipt.
 - MCP server over the same actions.
-- Real DNS adapters: Cloudflare, deSEC, DuckDNS, with per-zone scoped
-  credentials.
+- A DuckDNS adapter if that provider is needed.
 - Health checks and endpoint selection.
 - Abuse/AUP controls and rate limits.
 - The FIPS and WireGuard data-plane adapters that render a lease into a forward.

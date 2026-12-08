@@ -57,8 +57,9 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
 - Blog:
   [Always-working ingress](https://github.com/OpenTollGate/tollgate-ingress/blob/main/docs/blog/2026-12-08-always-working-ingress.md).
 - Control-plane core: SQLite lease store, allocator, DNS reconciler,
-  quote/commit, directional meters, receipts, CLI, HTTP API, and 34 tests in
-  `src/tollgate_ingress` and `tests/`; documented in `docs/CONTROL-PLANE.md`.
+  quote/commit, directional meters, receipts, CLI, HTTP API, Cloudflare/deSEC
+  adapters, and 37 tests in `src/tollgate_ingress` and `tests/`; documented in
+  `docs/CONTROL-PLANE.md`.
 - Verified on x280 (Ubuntu 24.04, MPTCP on): two endpoints and per-source rules,
   main default unchanged, teardown clean. MT6000: supervisor syntax and
   read-only status.
@@ -581,12 +582,12 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [x] Quote/commit, directional meters, and receipts.
 - [x] HTTP API over the store (providers, services, quotes, commits, leases,
       meters, receipts, DNS).
+- [x] Real DNS adapters: Cloudflare and deSEC, with ownership markers.
 - [x] Checklist converted to this live tracker.
 
 ### Next (unblocked, in order)
 
 - [ ] **P1** Cashu/L402 settlement from receipts; packages and top-ups.
-- [ ] **P1** Real DNS adapters: Cloudflare, deSEC, DuckDNS; per-zone credentials.
 - [ ] **P1** Health checks and endpoint-set selection.
 - [ ] **P1** Atomic multi-leg commit and per-leg receipt attribution.
 - [ ] **P1** TUN/TPROXY steering adapter for laptops.
@@ -602,6 +603,7 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] **P2** FIPS ingress PR in `fips-exit-gate`; no FIPS core change.
 - [ ] **P2** WireGuard/micro-vpn/SHC profile adapter.
 - [ ] **P2** MCP server over the same control-plane actions.
+- [ ] **P2** DuckDNS adapter if that provider is needed.
 - [ ] **P3** Dogfood a VPS public port with a Cashu package; measure.
 - [ ] **P3** Protocol follow-up: add provider/endpoint/DNS to #60/#61.
 

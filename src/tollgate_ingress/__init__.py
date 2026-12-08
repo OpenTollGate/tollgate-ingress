@@ -16,6 +16,7 @@ from .commerce import (
     ReceiptManager,
 )
 from .dns import DnsProvider, DnsReconciler, JsonFileDns, MemoryDns
+from .dns_http import CloudflareDns, DeSecDns, UrllibHttp
 from .models import (
     Commit,
     DnsRecord,
@@ -39,10 +40,12 @@ from .models import (
 from .store import Store
 
 __all__ = [
+    "CloudflareDns",
     "Commit",
     "CommitManager",
     "CommerceError",
     "Conflict",
+    "DeSecDns",
     "DnsProvider",
     "DnsReconciler",
     "DnsRecord",
@@ -71,6 +74,7 @@ __all__ = [
     "Service",
     "ServiceType",
     "Store",
+    "UrllibHttp",
     "from_iso",
     "to_iso",
     "utcnow",
