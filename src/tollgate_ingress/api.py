@@ -1,0 +1,298 @@
+"""HTTP API for the control-plane core.
+
+The API is a thin layer over the store, allocator, commerce managers and DNS
+reconciler. It is optional: install with `pip install -e .[api]`.
+
+    TOLLGATE_INGRESS_DB=ingress.db \
+      uvicorn --factory tollgate_ingress.api:app_factory --reload
+
+For a custom database, build the app with `create_app(store, dns, zone)`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from .allocator import Conflict, LeaseAllocator, LeaseError, NoPortAvailable, NotFound
+from .commerce import (
+    CommitManager,
+    CommerceError,
+    MeterStore,
+    QuoteExpired,
+    QuoteManager,
+    QuoteNotOpen,
+    ReceiptManager,
+)
+from .dns import DnsProvider, DnsReconciler, MemoryDns
+from .models import (
+    LeaseState,
+    MeterDirection,
+    Protocol,
+    Provider,
+    QuoteState,
+    Service,
+    ServiceType,
+)
+from .store import Store
+
+
+class ProviderIn(BaseModel):
+    id: str
+    name: str
+    jurisdiction: str = ""
+    payment_methods: list[str] = Field(default_factory=list)
+    reputation: float = 0.0
+
+
+class ServiceIn(BaseModel):
+    id: str
+    provider_id: str
+    type: ServiceType
+    protocol: Protocol
+    public_ip: str = ""
+    port_start: int = 0
+    port_end: int = 0
+    target: str = ""
+    dns_name: str = ""
+    tls_mode: str = "none"
+
+
+class QuoteIn(BaseModel):
+    service_id: str
+    price_msat: int
+    rate_msat_per_byte: int = 0
+    unit: str = "byte"
+    amount: int = 0
+    package: str = ""
+    ttl_seconds: int = 300
+
+
+class CommitIn(BaseModel):
+    quote_id: str
+    payer_id: str
+    idempotency_key: str
+    public_ip: str | None = None
+    protocol: Protocol | None = None
+    port: int | None = None
+    port_start: int | None = None
+    port_end: int | None = None
+    target: str | None = None
+    ttl_seconds: int | None = None
+    quota_bytes: int = 0
+    dns_name: str = ""
+    dedicated_ip: bool = False
+    ptr_name: str = ""
+
+
+class LeaseIn(BaseModel):
+    service_id: str
+    payer_id: str
+    public_ip: str | None = None
+    protocol: Protocol | None = None
+    port: int | None = None
+    port_start: int | None = None
+    port_end: int | None = None
+    target: str | None = None
+    ttl_seconds: int = 3600
+    quota_bytes: int = 0
+    dns_name: str = ""
+    dedicated_ip: bool = False
+    ptr_name: str = ""
+
+
+class MeterIn(BaseModel):
+    lease_id: str
+    direction: MeterDirection
+    bytes: int
+    connections: int = 0
+
+
+class ReceiptIn(BaseModel):
+    commit_id: str
+    lease_id: str
+
+
+class DnsReconcileIn(BaseModel):
+    zone: str = ""
+    ttl: int = 60
+    grace_seconds: int = 300
+
+
+def _out(value: Any) -> Any:
+    return jsonable_encoder(asdict(value))
+
+
+def create_app(
+    store: Store,
+    dns: DnsProvider | None = None,
+    zone: str = "",
+) -> FastAPI:
+    store.initialize()
+    dns = dns or MemoryDns()
+    app = FastAPI(title="tollgate-ingress", version="0.1.0")
+
+    @app.exception_handler(NotFound)
+    async def _not_found(_: Request, exc: NotFound) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"error": str(exc)})
+
+    @app.exception_handler(Conflict)
+    async def _conflict(_: Request, exc: Conflict) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"error": str(exc)})
+
+    @app.exception_handler(NoPortAvailable)
+    async def _no_port(_: Request, exc: NoPortAvailable) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"error": str(exc)})
+
+    @app.exception_handler(QuoteNotOpen)
+    async def _quote_not_open(_: Request, exc: QuoteNotOpen) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"error": str(exc)})
+
+    @app.exception_handler(QuoteExpired)
+    async def _quote_expired(_: Request, exc: QuoteExpired) -> JSONResponse:
+        return JSONResponse(status_code=410, content={"error": str(exc)})
+
+    @app.exception_handler(CommerceError)
+    async def _commerce(_: Request, exc: CommerceError) -> JSONResponse:
+        return JSONResponse(status_code=400, content={"error": str(exc)})
+
+    @app.exception_handler(LeaseError)
+    async def _lease(_: Request, exc: LeaseError) -> JSONResponse:
+        return JSONResponse(status_code=400, content={"error": str(exc)})
+
+    @app.exception_handler(ValueError)
+    async def _value(_: Request, exc: ValueError) -> JSONResponse:
+        return JSONResponse(status_code=400, content={"error": str(exc)})
+
+    @app.get("/health")
+    def health() -> dict[str, Any]:
+        return {"status": "ok", "zone": zone, "counts": store.counts()}
+
+    @app.get("/v1/providers")
+    def list_providers() -> list[Any]:
+        return [_out(provider) for provider in store.list_providers()]
+
+    @app.post("/v1/providers", status_code=201)
+    def add_provider(body: ProviderIn) -> Any:
+        return _out(store.add_provider(Provider(**body.model_dump())))
+
+    @app.get("/v1/services")
+    def list_services() -> list[Any]:
+        return [_out(service) for service in store.list_services()]
+
+    @app.post("/v1/services", status_code=201)
+    def add_service(body: ServiceIn) -> Any:
+        return _out(store.add_service(Service(**body.model_dump())))
+
+    @app.get("/v1/quotes")
+    def list_quotes(state: QuoteState | None = None) -> list[Any]:
+        return [_out(quote) for quote in QuoteManager(store).list(state)]
+
+    @app.get("/v1/quotes/{quote_id}")
+    def get_quote(quote_id: str) -> Any:
+        quote = store.get_quote(quote_id)
+        if quote is None:
+            raise NotFound(f"quote not found: {quote_id}")
+        return _out(quote)
+
+    @app.post("/v1/quotes", status_code=201)
+    def create_quote(body: QuoteIn) -> Any:
+        quote = QuoteManager(store).create(
+            service_id=body.service_id,
+            price_msat=body.price_msat,
+            rate_msat_per_byte=body.rate_msat_per_byte,
+            unit=body.unit,
+            amount=body.amount,
+            package=body.package,
+            ttl_seconds=body.ttl_seconds,
+        )
+        return _out(quote)
+
+    @app.get("/v1/commits")
+    def list_commits() -> list[Any]:
+        return [_out(commit) for commit in store.list_commits()]
+
+    @app.post("/v1/commits", status_code=201)
+    def commit(body: CommitIn) -> dict[str, Any]:
+        created, leases = CommitManager(store).commit(**body.model_dump())
+        return {
+            "commit": _out(created),
+            "leases": [_out(lease) for lease in leases],
+        }
+
+    @app.get("/v1/leases")
+    def list_leases(
+        state: LeaseState | None = None, service_id: str | None = None
+    ) -> list[Any]:
+        return [
+            _out(lease)
+            for lease in store.list_leases(state=state, service_id=service_id)
+        ]
+
+    @app.post("/v1/leases", status_code=201)
+    def allocate(body: LeaseIn) -> Any:
+        lease = LeaseAllocator(store).allocate(**body.model_dump())
+        return _out(lease)
+
+    @app.get("/v1/leases/{lease_id}")
+    def get_lease(lease_id: str) -> Any:
+        lease = store.get_lease(lease_id)
+        if lease is None:
+            raise NotFound(f"lease not found: {lease_id}")
+        return _out(lease)
+
+    @app.delete("/v1/leases/{lease_id}")
+    def release(lease_id: str) -> Any:
+        return _out(LeaseAllocator(store).release(lease_id))
+
+    @app.get("/v1/leases/{lease_id}/meters")
+    def list_meters(lease_id: str) -> list[Any]:
+        return [_out(meter) for meter in MeterStore(store).list(lease_id)]
+
+    @app.post("/v1/meters", status_code=201)
+    def record_meter(body: MeterIn) -> Any:
+        return _out(
+            MeterStore(store).record(
+                lease_id=body.lease_id,
+                direction=body.direction,
+                byte_count=body.bytes,
+                connections=body.connections,
+            )
+        )
+
+    @app.get("/v1/receipts")
+    def list_receipts(commit_id: str | None = None) -> list[Any]:
+        return [_out(receipt) for receipt in ReceiptManager(store).list(commit_id)]
+
+    @app.post("/v1/receipts", status_code=201)
+    def create_receipt(body: ReceiptIn) -> Any:
+        return _out(
+            ReceiptManager(store).create(
+                commit_id=body.commit_id, lease_id=body.lease_id
+            )
+        )
+
+    @app.post("/v1/dns/reconcile")
+    def reconcile_dns(body: DnsReconcileIn) -> Any:
+        target_zone = body.zone or zone
+        if not target_zone:
+            raise ValueError("a zone is required")
+        result = DnsReconciler(
+            store, dns, zone=target_zone, ttl=body.ttl
+        ).reconcile(grace_seconds=body.grace_seconds)
+        return _out(result)
+
+    return app
+
+
+def app_factory() -> FastAPI:
+    """Build the app for `uvicorn --factory tollgate_ingress.api:app_factory`."""
+    import os
+
+    db = os.environ.get("TOLLGATE_INGRESS_DB", "tollgate-ingress.db")
+    return create_app(Store(db))

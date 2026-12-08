@@ -119,6 +119,34 @@ tollgate-ingress --db ingress.db lease-release --id lease-...
 
 Without installing, `PYTHONPATH=src python3 -m tollgate_ingress.cli` works.
 
+## HTTP API
+
+```sh
+python3 -m pip install -e '.[api]'
+TOLLGATE_INGRESS_DB=ingress.db \
+  uvicorn --factory tollgate_ingress.api:app_factory
+```
+
+Endpoints:
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/health` | status and row counts |
+| `GET/POST` | `/v1/providers` | list/add a provider |
+| `GET/POST` | `/v1/services` | list/add a service |
+| `GET/POST` | `/v1/quotes` | list/create a quote |
+| `GET` | `/v1/quotes/{id}` | read a quote |
+| `GET/POST` | `/v1/commits` | list/commit a quote |
+| `GET/POST` | `/v1/leases` | list/allocate a lease |
+| `GET/DELETE` | `/v1/leases/{id}` | read/revoke a lease |
+| `GET` | `/v1/leases/{id}/meters` | directional meters |
+| `POST` | `/v1/meters` | record usage |
+| `GET/POST` | `/v1/receipts` | list/create a receipt |
+| `POST` | `/v1/dns/reconcile` | project leases into DNS |
+
+Errors are explicit: `404` not found, `409` conflict or quote not open, `410`
+quote expired, `400` invalid input.
+
 ## Tests
 
 ```sh
@@ -134,16 +162,17 @@ The suite covers:
 - quote expiry, commit idempotency, commit conflict rollback;
 - directional meters, quota exhaustion, receipt totals;
 - DNS create/update/delete, ownership, grace and PTR;
-- the CLI flows.
+- the CLI flows;
+- the HTTP API flow and explicit error codes.
 
 ## What is next
 
 - Cashu/L402 settlement using the receipt total; packages and top-ups.
 - Multi-leg commit: buy several services/legs atomically and attribute each
   leg in the receipt.
+- MCP server over the same actions.
 - Real DNS adapters: Cloudflare, deSEC, DuckDNS, with per-zone scoped
   credentials.
-- HTTP/MCP API on top of the store.
 - Health checks and endpoint selection.
 - Abuse/AUP controls and rate limits.
 - The FIPS and WireGuard data-plane adapters that render a lease into a forward.
