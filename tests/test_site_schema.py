@@ -217,3 +217,21 @@ def test_cli_reports_a_bad_site(tmp_path, capsys):
     bad.write_text("apiVersion: tollgate/v1\nkind: Site\n")
     assert main(["site-validate", "--site", str(bad)]) == 2
     assert "site error" in capsys.readouterr().err
+
+
+def test_site_dns_dry_run_does_not_need_a_token(monkeypatch, capsys):
+    monkeypatch.delenv("CLOUDFLARE_API_TOKEN", raising=False)
+    assert main(["site-dns", "--site", str(HERMES), "--dry-run"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["hostname"] == "bond.orangesync.tech"
+    assert out["value"] == "23.182.128.219"
+    assert out["proxied"] is False
+    assert out["dry_run"] is True
+
+
+def test_site_dns_fails_closed_without_a_token(monkeypatch, capsys):
+    monkeypatch.delenv("CLOUDFLARE_API_TOKEN", raising=False)
+    assert main(["site-dns", "--site", str(HERMES)]) == 2
+    err = capsys.readouterr().err
+    assert "CLOUDFLARE_API_TOKEN" in err
+    assert "not set" in err

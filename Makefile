@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: test script yaml ansible site pytest
+.PHONY: test script yaml ansible site site-dns site-dns-dry-run pytest
 
 test: script yaml ansible site pytest
 
@@ -19,6 +19,13 @@ ansible:
 site:
 	PYTHONPATH=src python3 -m tollgate_ingress.cli site-validate --site sites/hermes/site.yaml
 	PYTHONPATH=src python3 -m tollgate_ingress.cli site-render --site sites/hermes/site.yaml --out build/site/hermes
+	PYTHONPATH=src python3 -m tollgate_ingress.cli site-dns --site sites/hermes/site.yaml --dry-run
+
+site-dns:
+	PYTHONPATH=src python3 -m tollgate_ingress.cli site-dns --site sites/hermes/site.yaml
+
+site-dns-dry-run:
+	PYTHONPATH=src python3 -m tollgate_ingress.cli site-dns --site sites/hermes/site.yaml --dry-run
 
 pytest:
 	PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -p no:cacheprovider -q tests
