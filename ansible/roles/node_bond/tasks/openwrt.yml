@@ -48,7 +48,9 @@
 - name: Install OpenWrt packages with apk
   ansible.builtin.raw: |
     apk update >/dev/null 2>&1 || true
-    apk add ip-full curl nftables >/dev/null 2>&1 || true
+    for p in ip-full curl nftables kmod-mptcp; do
+      apk add "$p" >/dev/null 2>&1 || true
+    done
     for p in shadowsocks-libev-ss-local shadowsocks-libev; do
       apk add "$p" >/dev/null 2>&1 && break
     done
@@ -63,7 +65,9 @@
 - name: Install OpenWrt packages with opkg
   ansible.builtin.raw: |
     opkg update >/dev/null 2>&1 || true
-    opkg install ip-full curl nftables >/dev/null 2>&1 || true
+    for p in ip-full curl nftables kmod-mptcp; do
+      opkg install "$p" >/dev/null 2>&1 || true
+    done
     for p in shadowsocks-libev-ss-local shadowsocks-libev; do
       opkg install "$p" >/dev/null 2>&1 && break
     done
