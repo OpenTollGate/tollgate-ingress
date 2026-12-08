@@ -36,6 +36,7 @@ from .dataplane import render_forward
 from .dns import DnsReconciler, JsonFileDns
 from .groups import GROUP_TIERS, VIP_KINDS, GroupSelector
 from .health import EndpointSelector, HttpProbe
+from .mcp import serve as mcp_serve
 from .profiles import WireGuardPeer, render_fips_forward, render_wireguard_peer
 from .models import (
     Endpoint,
@@ -232,6 +233,8 @@ def build_parser() -> argparse.ArgumentParser:
     synthetic.add_argument("--service", required=True)
     synthetic.add_argument("--url-template", default="https://{host}/")
     synthetic.add_argument("--timeout", type=float, default=5.0)
+
+    commands.add_parser("mcp-serve", help="serve MCP over stdio")
 
     forward = commands.add_parser("forward-render", help="render a lease to nftables")
     forward.add_argument("--lease", required=True)
@@ -552,6 +555,10 @@ def main(argv: list[str] | None = None) -> int:
             )
             _json({"healthy": healthy})
             return 0 if healthy else 1
+
+        if args.command == "mcp-serve":
+            mcp_serve(store)
+            return 0
 
         if args.command == "forward-render":
             lease = store.get_lease(args.lease)
