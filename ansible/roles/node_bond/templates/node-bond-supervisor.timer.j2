@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the node-bond supervisor every {{ node_bond_health_interval }} seconds
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec={{ node_bond_health_interval }}s
+Unit={{ node_bond_service_name }}-supervisor.service
+
+[Install]
+WantedBy=timers.target

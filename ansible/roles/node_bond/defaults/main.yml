@@ -1,0 +1,56 @@
+---
+# node_bond — cross-platform multi-WAN MPTCP bonding client.
+#
+# Works on Debian/Ubuntu and OpenWrt. The same POSIX supervisor and the same
+# ss-local --mptcp proxy run on both; only package installation, the service
+# manager and the config paths differ.
+#
+# Secrets are never committed. Supply node_bond_password with Ansible Vault or
+# --extra-vars; it is rendered into a root-only config file.
+
+node_bond_state: present
+
+# Remote MPTCP/Shadowsocks server (tg-mptcp-server, OpenMPTCProuter/OMR, ...).
+node_bond_server_host: ""
+node_bond_server_port: 65101
+node_bond_password: ""
+node_bond_method: "chacha20-ietf-poly1305"
+node_bond_local_port: 1080
+node_bond_timeout: 600
+
+# Empty list = auto-discover every IPv4 interface with a reachable gateway.
+# Explicit names are useful on laptops where only some adapters should bond.
+node_bond_interfaces: []
+node_bond_backup_interfaces: []
+node_bond_exclude_interfaces:
+  - "lo"
+  - "docker*"
+  - "veth*"
+  - "br-*"
+  - "tun*"
+  - "wg*"
+  - "tailscale*"
+  - "zt*"
+# Wireless and cellular paths default to MPTCP backup so a weak link does not
+# drag the aggregate down; it still serves failover.
+node_bond_backup_prefixes:
+  - "wlan*"
+  - "wwan*"
+
+node_bond_subflows: 8
+node_bond_add_addr_accepted: 8
+node_bond_table_base: 200
+node_bond_rule_pref_base: 100
+
+node_bond_probe_url: "https://1.1.1.1/cdn-cgi/trace"
+node_bond_health_interval: 30
+
+node_bond_config_dir: "/etc/node-bond"
+node_bond_state_dir: "/etc/node-bond/state"
+node_bond_config_path: "{{ node_bond_config_dir }}/bond.conf"
+node_bond_ss_config_path: "{{ node_bond_config_dir }}/ss-local.json"
+node_bond_supervisor_path: "/usr/sbin/node-bond-supervisor.sh"
+node_bond_service_name: "node-bond"
+
+# Set by the platform adapter before the templates are rendered.
+node_bond_service_restart: ""
