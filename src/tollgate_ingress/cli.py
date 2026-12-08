@@ -1,0 +1,206 @@
+"""Command-line surface for the control-plane core.
+
+    python -m tollgate_ingress.cli --db ingress.db init
+    python -m tollgate_ingress.cli --db ingress.db provider-add ...
+    python -m tollgate_ingress.cli --db ingress.db service-add ...
+    python -m tollgate_ingress.cli --db ingress.db lease-allocate ...
+    python -m tollgate_ingress.cli --db ingress.db lease-list
+    python -m tollgate_ingress.cli --db ingress.db lease-release --id ...
+    python -m tollgate_ingress.cli --db ingress.db dns-reconcile --zone example.org
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+from dataclasses import asdict
+from datetime import datetime
+from enum import Enum
+
+from .allocator import Conflict, LeaseAllocator, NotFound
+from .dns import DnsReconciler, JsonFileDns
+from .models import (
+    LeaseState,
+    Protocol,
+    Provider,
+    Service,
+    ServiceType,
+    to_iso,
+)
+from .store import Store
+
+
+def _default(value):
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, datetime):
+        return to_iso(value)
+    return str(value)
+
+
+def _json(value) -> None:
+    print(json.dumps(value, default=_default, indent=2, sort_keys=True))
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="tollgate-ingress",
+        description="Paid public ingress: leases and the DNS projection",
+    )
+    parser.add_argument("--db", default="tollgate-ingress.db")
+
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    commands.add_parser("init", help="create the SQLite schema")
+    commands.add_parser("status", help="show row counts")
+
+    provider = commands.add_parser("provider-add", help="add a provider")
+    provider.add_argument("--id", required=True)
+    provider.add_argument("--name", required=True)
+    provider.add_argument("--jurisdiction", default="")
+    provider.add_argument("--payment", action="append", default=[])
+
+    service = commands.add_parser("service-add", help="add a service")
+    service.add_argument("--id", required=True)
+    service.add_argument("--provider", required=True)
+    service.add_argument("--type", choices=[x.value for x in ServiceType], required=True)
+    service.add_argument("--protocol", choices=[x.value for x in Protocol], required=True)
+    service.add_argument("--public-ip", default="")
+    service.add_argument("--port-start", type=int, default=0)
+    service.add_argument("--port-end", type=int, default=0)
+    service.add_argument("--target", default="")
+    service.add_argument("--dns-name", default="")
+    service.add_argument("--tls-mode", default="none")
+
+    allocate = commands.add_parser("lease-allocate", help="allocate a port or range")
+    allocate.add_argument("--service", required=True)
+    allocate.add_argument("--payer", required=True)
+    allocate.add_argument("--public-ip")
+    allocate.add_argument("--protocol", choices=[x.value for x in Protocol])
+    allocate.add_argument("--port", type=int)
+    allocate.add_argument("--port-start", type=int)
+    allocate.add_argument("--port-end", type=int)
+    allocate.add_argument("--target")
+    allocate.add_argument("--ttl", type=int, default=3600)
+    allocate.add_argument("--quota-bytes", type=int, default=0)
+    allocate.add_argument("--dns-name", default="")
+    allocate.add_argument("--dedicated-ip", action="store_true")
+    allocate.add_argument("--ptr-name", default="")
+
+    listing = commands.add_parser("lease-list", help="list leases")
+    listing.add_argument("--state", choices=[x.value for x in LeaseState])
+    listing.add_argument("--service")
+
+    release = commands.add_parser("lease-release", help="revoke a lease")
+    release.add_argument("--id", required=True)
+
+    renew = commands.add_parser("lease-renew", help="extend a lease")
+    renew.add_argument("--id", required=True)
+    renew.add_argument("--ttl", type=int, default=3600)
+
+    dns = commands.add_parser("dns-reconcile", help="sync leases to DNS")
+    dns.add_argument("--zone", required=True)
+    dns.add_argument("--dns-file", default="tollgate-ingress-dns.json")
+    dns.add_argument("--ttl", type=int, default=60)
+    dns.add_argument("--grace", type=int, default=300)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    store = Store(args.db)
+    try:
+        store.initialize()
+
+        if args.command == "init":
+            _json({"db": args.db, "initialized": True})
+            return 0
+
+        if args.command == "status":
+            _json({"db": args.db, **store.counts()})
+            return 0
+
+        if args.command == "provider-add":
+            store.add_provider(
+                Provider(
+                    id=args.id,
+                    name=args.name,
+                    jurisdiction=args.jurisdiction,
+                    payment_methods=args.payment,
+                )
+            )
+            _json({"provider": args.id})
+            return 0
+
+        if args.command == "service-add":
+            store.add_service(
+                Service(
+                    id=args.id,
+                    provider_id=args.provider,
+                    type=ServiceType(args.type),
+                    protocol=Protocol(args.protocol),
+                    public_ip=args.public_ip,
+                    port_start=args.port_start,
+                    port_end=args.port_end,
+                    target=args.target,
+                    dns_name=args.dns_name,
+                    tls_mode=args.tls_mode,
+                )
+            )
+            _json({"service": args.id})
+            return 0
+
+        if args.command == "lease-allocate":
+            lease = LeaseAllocator(store).allocate(
+                service_id=args.service,
+                payer_id=args.payer,
+                public_ip=args.public_ip,
+                protocol=args.protocol,
+                port=args.port,
+                port_start=args.port_start,
+                port_end=args.port_end,
+                target=args.target,
+                ttl_seconds=args.ttl,
+                quota_bytes=args.quota_bytes,
+                dns_name=args.dns_name,
+                dedicated_ip=args.dedicated_ip,
+                ptr_name=args.ptr_name,
+            )
+            _json({"lease": asdict(lease)})
+            return 0
+
+        if args.command == "lease-list":
+            leases = store.list_leases(state=args.state, service_id=args.service)
+            _json({"leases": [asdict(lease) for lease in leases]})
+            return 0
+
+        if args.command == "lease-release":
+            lease = LeaseAllocator(store).release(args.id)
+            _json({"lease": asdict(lease)})
+            return 0
+
+        if args.command == "lease-renew":
+            lease = LeaseAllocator(store).renew(args.id, ttl_seconds=args.ttl)
+            _json({"lease": asdict(lease)})
+            return 0
+
+        if args.command == "dns-reconcile":
+            dns = JsonFileDns(args.dns_file)
+            result = DnsReconciler(
+                store, dns, zone=args.zone, ttl=args.ttl
+            ).reconcile(grace_seconds=args.grace)
+            _json({"reconcile": asdict(result)})
+            return 0
+
+        raise SystemExit(f"unknown command: {args.command}")
+    except (Conflict, NotFound, ValueError, sqlite3.IntegrityError) as exc:
+        _json({"error": str(exc)})
+        return 2
+    finally:
+        store.close()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

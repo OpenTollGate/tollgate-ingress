@@ -1,0 +1,513 @@
+"""SQLite store for the control-plane core.
+
+SQLite keeps the first slice reproducible and dependency-free. The interface
+is deliberately small so a Postgres/API adapter can be added without changing
+the allocator or the DNS reconciler.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterator
+
+from .models import (
+    DnsRecord,
+    DnsRecordType,
+    Endpoint,
+    Lease,
+    LeaseState,
+    Protocol,
+    Provider,
+    Service,
+    ServiceType,
+    from_iso,
+    to_iso,
+    utcnow,
+)
+
+SCHEMA = """
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS providers (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    jurisdiction TEXT NOT NULL DEFAULT '',
+    payment_methods TEXT NOT NULL DEFAULT '[]',
+    reputation REAL NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS services (
+    id TEXT PRIMARY KEY,
+    provider_id TEXT NOT NULL REFERENCES providers(id),
+    service_type TEXT NOT NULL,
+    protocol TEXT NOT NULL,
+    public_ip TEXT NOT NULL DEFAULT '',
+    port_start INTEGER NOT NULL DEFAULT 0,
+    port_end INTEGER NOT NULL DEFAULT 0,
+    target TEXT NOT NULL DEFAULT '',
+    dns_name TEXT NOT NULL DEFAULT '',
+    tls_mode TEXT NOT NULL DEFAULT 'none',
+    health TEXT NOT NULL DEFAULT 'unknown',
+    aup TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS endpoints (
+    id TEXT PRIMARY KEY,
+    service_id TEXT NOT NULL REFERENCES services(id),
+    public_ip TEXT NOT NULL,
+    path TEXT NOT NULL,
+    health TEXT NOT NULL DEFAULT 'unknown',
+    priority INTEGER NOT NULL DEFAULT 100,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS leases (
+    id TEXT PRIMARY KEY,
+    service_id TEXT NOT NULL REFERENCES services(id),
+    payer_id TEXT NOT NULL,
+    public_ip TEXT NOT NULL,
+    protocol TEXT NOT NULL,
+    port_start INTEGER NOT NULL,
+    port_end INTEGER NOT NULL,
+    target TEXT NOT NULL,
+    state TEXT NOT NULL,
+    expires_at TEXT,
+    quota_bytes INTEGER NOT NULL DEFAULT 0,
+    used_bytes INTEGER NOT NULL DEFAULT 0,
+    dns_name TEXT NOT NULL DEFAULT '',
+    dedicated_ip INTEGER NOT NULL DEFAULT 0,
+    ptr_name TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_leases_overlap
+    ON leases(public_ip, protocol, port_start, port_end);
+CREATE INDEX IF NOT EXISTS idx_leases_state ON leases(state);
+
+CREATE TABLE IF NOT EXISTS dns_records (
+    zone TEXT NOT NULL,
+    name TEXT NOT NULL,
+    record_type TEXT NOT NULL,
+    value TEXT NOT NULL,
+    ttl INTEGER NOT NULL DEFAULT 60,
+    lease_id TEXT NOT NULL DEFAULT '',
+    owned INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (zone, name, record_type)
+);
+"""
+
+
+class Store:
+    def __init__(self, path: str | Path = ":memory:"):
+        self.path = str(path)
+        self.conn = sqlite3.connect(self.path, isolation_level=None)
+        self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA foreign_keys = ON")
+
+    def close(self) -> None:
+        self.conn.close()
+
+    def __enter__(self) -> "Store":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    def initialize(self) -> None:
+        self.conn.executescript(SCHEMA)
+
+    @contextmanager
+    def transaction(self) -> Iterator[None]:
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+        except Exception:
+            self.conn.execute("ROLLBACK")
+            raise
+        else:
+            self.conn.execute("COMMIT")
+
+    # --- providers ---------------------------------------------------------
+
+    def add_provider(self, provider: Provider) -> Provider:
+        self.conn.execute(
+            """
+            INSERT INTO providers
+                (id, name, jurisdiction, payment_methods, reputation, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                provider.id,
+                provider.name,
+                provider.jurisdiction,
+                json.dumps(provider.payment_methods),
+                provider.reputation,
+                to_iso(provider.created_at),
+            ),
+        )
+        return provider
+
+    def get_provider(self, provider_id: str) -> Provider | None:
+        row = self.conn.execute(
+            "SELECT * FROM providers WHERE id = ?", (provider_id,)
+        ).fetchone()
+        return self._provider(row) if row else None
+
+    def list_providers(self) -> list[Provider]:
+        rows = self.conn.execute(
+            "SELECT * FROM providers ORDER BY id"
+        ).fetchall()
+        return [self._provider(row) for row in rows]
+
+    # --- services ----------------------------------------------------------
+
+    def add_service(self, service: Service) -> Service:
+        self.conn.execute(
+            """
+            INSERT INTO services
+                (id, provider_id, service_type, protocol, public_ip, port_start,
+                 port_end, target, dns_name, tls_mode, health, aup, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                service.id,
+                service.provider_id,
+                service.type.value,
+                service.protocol.value,
+                service.public_ip,
+                service.port_start,
+                service.port_end,
+                service.target,
+                service.dns_name,
+                service.tls_mode,
+                service.health,
+                service.aup,
+                to_iso(service.created_at),
+            ),
+        )
+        return service
+
+    def get_service(self, service_id: str) -> Service | None:
+        row = self.conn.execute(
+            "SELECT * FROM services WHERE id = ?", (service_id,)
+        ).fetchone()
+        return self._service(row) if row else None
+
+    def list_services(self) -> list[Service]:
+        rows = self.conn.execute("SELECT * FROM services ORDER BY id").fetchall()
+        return [self._service(row) for row in rows]
+
+    # --- endpoints ---------------------------------------------------------
+
+    def add_endpoint(self, endpoint: Endpoint) -> Endpoint:
+        self.conn.execute(
+            """
+            INSERT INTO endpoints
+                (id, service_id, public_ip, path, health, priority, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                endpoint.id,
+                endpoint.service_id,
+                endpoint.public_ip,
+                endpoint.path,
+                endpoint.health,
+                endpoint.priority,
+                to_iso(endpoint.created_at),
+            ),
+        )
+        return endpoint
+
+    def list_endpoints(self, service_id: str | None = None) -> list[Endpoint]:
+        if service_id:
+            rows = self.conn.execute(
+                "SELECT * FROM endpoints WHERE service_id = ? ORDER BY priority, id",
+                (service_id,),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT * FROM endpoints ORDER BY service_id, priority, id"
+            ).fetchall()
+        return [self._endpoint(row) for row in rows]
+
+    # --- leases ------------------------------------------------------------
+
+    def overlapping_leases(
+        self,
+        public_ip: str,
+        protocol: Protocol | str,
+        port_start: int,
+        port_end: int,
+        states: list[LeaseState | str] | None = None,
+    ) -> list[Lease]:
+        if states is None:
+            states = [
+                LeaseState.QUOTED,
+                LeaseState.COMMITTED,
+                LeaseState.ACTIVE,
+            ]
+        state_values = [
+            state.value if isinstance(state, LeaseState) else str(state)
+            for state in states
+        ]
+        placeholders = ",".join("?" for _ in state_values)
+        proto = protocol.value if isinstance(protocol, Protocol) else str(protocol)
+        rows = self.conn.execute(
+            f"""
+            SELECT * FROM leases
+            WHERE public_ip = ? AND protocol = ?
+              AND state IN ({placeholders})
+              AND NOT (port_end < ? OR port_start > ?)
+            ORDER BY port_start
+            """,
+            (public_ip, proto, *state_values, port_start, port_end),
+        ).fetchall()
+        return [self._lease(row) for row in rows]
+
+    def add_lease(self, lease: Lease) -> Lease:
+        self.conn.execute(
+            """
+            INSERT INTO leases
+                (id, service_id, payer_id, public_ip, protocol, port_start,
+                 port_end, target, state, expires_at, quota_bytes, used_bytes,
+                 dns_name, dedicated_ip, ptr_name, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                lease.id,
+                lease.service_id,
+                lease.payer_id,
+                lease.public_ip,
+                lease.protocol.value,
+                lease.port_start,
+                lease.port_end,
+                lease.target,
+                lease.state.value,
+                to_iso(lease.expires_at),
+                lease.quota_bytes,
+                lease.used_bytes,
+                lease.dns_name,
+                int(lease.dedicated_ip),
+                lease.ptr_name,
+                to_iso(lease.created_at),
+                to_iso(lease.updated_at),
+            ),
+        )
+        return lease
+
+    def get_lease(self, lease_id: str) -> Lease | None:
+        row = self.conn.execute(
+            "SELECT * FROM leases WHERE id = ?", (lease_id,)
+        ).fetchone()
+        return self._lease(row) if row else None
+
+    def list_leases(
+        self,
+        state: LeaseState | str | None = None,
+        service_id: str | None = None,
+    ) -> list[Lease]:
+        clauses: list[str] = []
+        values: list[object] = []
+        if state is not None:
+            clauses.append("state = ?")
+            values.append(state.value if isinstance(state, LeaseState) else str(state))
+        if service_id is not None:
+            clauses.append("service_id = ?")
+            values.append(service_id)
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        rows = self.conn.execute(
+            f"SELECT * FROM leases {where} ORDER BY created_at, id", values
+        ).fetchall()
+        return [self._lease(row) for row in rows]
+
+    def set_lease_state(
+        self, lease_id: str, state: LeaseState | str, now=None
+    ) -> Lease | None:
+        when = now or utcnow()
+        value = state.value if isinstance(state, LeaseState) else str(state)
+        self.conn.execute(
+            "UPDATE leases SET state = ?, updated_at = ? WHERE id = ?",
+            (value, to_iso(when), lease_id),
+        )
+        return self.get_lease(lease_id)
+
+    def renew_lease(self, lease_id: str, expires_at, now=None) -> Lease | None:
+        when = now or utcnow()
+        self.conn.execute(
+            "UPDATE leases SET expires_at = ?, updated_at = ? WHERE id = ?",
+            (to_iso(expires_at), to_iso(when), lease_id),
+        )
+        return self.get_lease(lease_id)
+
+    def record_usage(self, lease_id: str, byte_count: int, now=None) -> Lease | None:
+        when = now or utcnow()
+        self.conn.execute(
+            """
+            UPDATE leases
+            SET used_bytes = used_bytes + ?, updated_at = ?
+            WHERE id = ?
+            """,
+            (int(byte_count), to_iso(when), lease_id),
+        )
+        return self.get_lease(lease_id)
+
+    def expire_leases(self, now=None) -> int:
+        when = now or utcnow()
+        cursor = self.conn.execute(
+            """
+            UPDATE leases
+            SET state = ?, updated_at = ?
+            WHERE state IN (?, ?, ?)
+              AND expires_at IS NOT NULL
+              AND expires_at <= ?
+            """,
+            (
+                LeaseState.EXPIRED.value,
+                to_iso(when),
+                LeaseState.QUOTED.value,
+                LeaseState.COMMITTED.value,
+                LeaseState.ACTIVE.value,
+                to_iso(when),
+            ),
+        )
+        return cursor.rowcount
+
+    # --- DNS projection ----------------------------------------------------
+
+    def upsert_dns_record(self, record: DnsRecord) -> DnsRecord:
+        self.conn.execute(
+            """
+            INSERT INTO dns_records
+                (zone, name, record_type, value, ttl, lease_id, owned, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(zone, name, record_type) DO UPDATE SET
+                value = excluded.value,
+                ttl = excluded.ttl,
+                lease_id = excluded.lease_id,
+                owned = excluded.owned,
+                updated_at = excluded.updated_at
+            """,
+            (
+                record.zone,
+                record.name,
+                record.type.value,
+                record.value,
+                record.ttl,
+                record.lease_id,
+                int(record.owned),
+                to_iso(record.updated_at),
+            ),
+        )
+        return record
+
+    def list_dns_records(self, zone: str) -> list[DnsRecord]:
+        rows = self.conn.execute(
+            "SELECT * FROM dns_records WHERE zone = ? ORDER BY name, record_type",
+            (zone,),
+        ).fetchall()
+        return [self._dns(row) for row in rows]
+
+    def delete_dns_record(
+        self, zone: str, name: str, record_type: DnsRecordType | str
+    ) -> None:
+        value = (
+            record_type.value
+            if isinstance(record_type, DnsRecordType)
+            else str(record_type)
+        )
+        self.conn.execute(
+            "DELETE FROM dns_records WHERE zone = ? AND name = ? AND record_type = ?",
+            (zone, name, value),
+        )
+
+    def counts(self) -> dict[str, int]:
+        tables = ("providers", "services", "endpoints", "leases", "dns_records")
+        return {
+            table: self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            for table in tables
+        }
+
+    # --- row conversion ----------------------------------------------------
+
+    @staticmethod
+    def _provider(row: sqlite3.Row) -> Provider:
+        return Provider(
+            id=row["id"],
+            name=row["name"],
+            jurisdiction=row["jurisdiction"],
+            payment_methods=json.loads(row["payment_methods"] or "[]"),
+            reputation=row["reputation"],
+            created_at=from_iso(row["created_at"]),
+        )
+
+    @staticmethod
+    def _service(row: sqlite3.Row) -> Service:
+        return Service(
+            id=row["id"],
+            provider_id=row["provider_id"],
+            type=ServiceType(row["service_type"]),
+            protocol=Protocol(row["protocol"]),
+            public_ip=row["public_ip"],
+            port_start=row["port_start"],
+            port_end=row["port_end"],
+            target=row["target"],
+            dns_name=row["dns_name"],
+            tls_mode=row["tls_mode"],
+            health=row["health"],
+            aup=row["aup"],
+            created_at=from_iso(row["created_at"]),
+        )
+
+    @staticmethod
+    def _endpoint(row: sqlite3.Row) -> Endpoint:
+        return Endpoint(
+            id=row["id"],
+            service_id=row["service_id"],
+            public_ip=row["public_ip"],
+            path=row["path"],
+            health=row["health"],
+            priority=row["priority"],
+            created_at=from_iso(row["created_at"]),
+        )
+
+    @staticmethod
+    def _lease(row: sqlite3.Row) -> Lease:
+        return Lease(
+            id=row["id"],
+            service_id=row["service_id"],
+            payer_id=row["payer_id"],
+            public_ip=row["public_ip"],
+            protocol=Protocol(row["protocol"]),
+            port_start=row["port_start"],
+            port_end=row["port_end"],
+            target=row["target"],
+            state=LeaseState(row["state"]),
+            expires_at=from_iso(row["expires_at"]),
+            quota_bytes=row["quota_bytes"],
+            used_bytes=row["used_bytes"],
+            dns_name=row["dns_name"],
+            dedicated_ip=bool(row["dedicated_ip"]),
+            ptr_name=row["ptr_name"],
+            created_at=from_iso(row["created_at"]),
+            updated_at=from_iso(row["updated_at"]),
+        )
+
+    @staticmethod
+    def _dns(row: sqlite3.Row) -> DnsRecord:
+        return DnsRecord(
+            zone=row["zone"],
+            name=row["name"],
+            type=DnsRecordType(row["record_type"]),
+            value=row["value"],
+            ttl=row["ttl"],
+            lease_id=row["lease_id"],
+            owned=bool(row["owned"]),
+            updated_at=from_iso(row["updated_at"]),
+        )

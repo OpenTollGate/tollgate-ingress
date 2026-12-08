@@ -4,10 +4,10 @@ Control plane and node agent for **paid public ingress**: port leases, DNS/TLS,
 per-service metering, Cashu packages, and multi-WAN bonding on Ubuntu and
 OpenWrt.
 
-Status: **scaffold + cross-platform `node_bond` role implemented (2026-12-08).**
-The control plane, DNS reconciler, FIPS/WireGuard ingress data planes, and
-Cashu/L402 entitlement are designed in [`docs/PLAN.md`](docs/PLAN.md) and are
-tracked there as checklist items.
+Status: **`node_bond` + control-plane lease/DNS core implemented (2026-12-08).**
+The FIPS/WireGuard ingress data planes, Cashu/L402 entitlement, quote/commit,
+metering, and the HTTP/MCP API are designed in
+[`docs/PLAN.md`](docs/PLAN.md) and tracked there as checklist items.
 
 ## What is here
 
@@ -16,11 +16,16 @@ ansible/
   roles/node_bond/        # Ubuntu + OpenWrt multi-WAN MPTCP client
   playbooks/node-bond.yml
   inventory/example.yml
+src/tollgate_ingress/     # lease store, allocator, DNS reconciler, CLI
 docs/
   PLAN.md                 # the full plan and checklist
+  CONTROL-PLANE.md        # lease/DNS core: schema, rules, CLI
   blog/                   # design write-ups
 tests/
   test_node_bond_contract.py
+  test_leases.py
+  test_dns_reconciler.py
+  test_cli.py
 ```
 
 ## The problem
@@ -77,6 +82,38 @@ The role renders `/etc/node-bond/ss-local.json` (0600) and
 `/etc/node-bond/bond.conf` (0644, no secrets), installs
 `/usr/sbin/node-bond-supervisor.sh`, and uses systemd on Ubuntu or procd + cron
 on OpenWrt.
+
+## Control plane core (first slice)
+
+The control plane now implements the object the product sells: a **port lease**
+and the DNS projection of that lease.
+
+- `Store` — SQLite schema for providers, services, endpoints, leases and DNS
+  records.
+- `LeaseAllocator` — one `BEGIN IMMEDIATE` check-and-insert; unique per
+  `(public_ip, protocol, overlapping range)`; TTL, quota, release and renew.
+- `DnsReconciler` — `A`/`AAAA`, an ownership `TXT`, optional `PTR`; creates,
+  updates, and deletes only owned records after a grace period.
+- CLI — `provider-add`, `service-add`, `lease-allocate`, `lease-list`,
+  `lease-release`, `lease-renew`, `dns-reconcile`.
+
+```sh
+python3 -m pip install -e .
+
+tollgate-ingress --db ingress.db init
+tollgate-ingress --db ingress.db provider-add --id lab --name "Lab" --payment cashu
+tollgate-ingress --db ingress.db service-add \
+  --id web --provider lab --type ingress --protocol tcp \
+  --public-ip 203.0.113.10 --port-start 10000 --port-end 10010 \
+  --target fd00::1:8080 --dns-name home.ingress.example
+tollgate-ingress --db ingress.db lease-allocate \
+  --service web --payer npub1example --ttl 3600
+tollgate-ingress --db ingress.db dns-reconcile \
+  --zone ingress.example --dns-file dns.json
+```
+
+See [`docs/CONTROL-PLANE.md`](docs/CONTROL-PLANE.md) for the rules and what is
+next.
 
 ## Design summary
 

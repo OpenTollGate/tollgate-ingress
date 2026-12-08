@@ -56,6 +56,9 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   `63ec91f`: the post is linked from the TollGate "Additional reading" index.
 - Blog:
   [Always-working ingress](https://github.com/OpenTollGate/tollgate-ingress/blob/main/docs/blog/2026-12-08-always-working-ingress.md).
+- Control-plane first slice: SQLite lease store, allocator, DNS reconciler,
+  CLI, and 23 tests in `src/tollgate_ingress` and `tests/`; documented in
+  `docs/CONTROL-PLANE.md`.
 - Verified on x280 (Ubuntu 24.04, MPTCP on): two endpoints and per-source rules,
   main default unchanged, teardown clean. MT6000: supervisor syntax and
   read-only status.
@@ -605,7 +608,10 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] Add the ConWrt `paid_ingress` preset and align the lease semantics.
 - [ ] Create the `fips-exit-gate` ingress PR (code + tests).
 - [ ] Prepare the SHC VPN Cashu/L402 PR — **blocked on private repo access**.
-- [ ] Build the common control plane.
+- [x] Build the control-plane lease/DNS core (SQLite store, allocator, DNS
+      reconciler, CLI, tests; `docs/CONTROL-PLANE.md`).
+- [ ] Add quote/commit, per-service/per-leg metering, receipts, Cashu
+      entitlement, real DNS provider adapters, and the HTTP/MCP API.
 - [ ] Implement ingress/port lease/Cashu/DNS/TLS/meter in `fips-exit-gate`.
 - [ ] Wire the profiles: FIPS, WireGuard (micro-vpn/SHC), MPTCP/Shadowsocks
       (`tg-mptcp-server`).
