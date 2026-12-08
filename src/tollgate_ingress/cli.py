@@ -36,6 +36,7 @@ from .dataplane import render_forward
 from .dns import DnsReconciler, JsonFileDns
 from .groups import GROUP_TIERS, VIP_KINDS, GroupSelector
 from .health import EndpointSelector, HttpProbe
+from .profiles import WireGuardPeer, render_fips_forward, render_wireguard_peer
 from .models import (
     Endpoint,
     LeaseState,
@@ -238,6 +239,19 @@ def build_parser() -> argparse.ArgumentParser:
     forward.add_argument("--target-port", type=int)
     forward.add_argument("--target-port-end", type=int)
     forward.add_argument("--table", default="tollgate_ingress")
+
+    wg = commands.add_parser("wireguard-peer-render", help="render a WireGuard peer")
+    wg.add_argument("--lease", required=True)
+    wg.add_argument("--target", required=True)
+    wg.add_argument("--public-key", required=True)
+    wg.add_argument("--endpoint", default="")
+    wg.add_argument("--keepalive", type=int, default=0)
+
+    fips = commands.add_parser("fips-forward-render", help="render a FIPS IPv6 forward")
+    fips.add_argument("--lease", required=True)
+    fips.add_argument("--target", required=True)
+    fips.add_argument("--target-port", type=int)
+    fips.add_argument("--table", default="tollgate_ingress")
 
     meter = commands.add_parser("meter-record", help="record directional usage")
     meter.add_argument("--lease", required=True)
@@ -549,6 +563,39 @@ def main(argv: list[str] | None = None) -> int:
                     args.target,
                     target_port=args.target_port,
                     target_port_end=args.target_port_end,
+                    table=args.table,
+                ),
+                end="",
+            )
+            return 0
+
+        if args.command == "wireguard-peer-render":
+            lease = store.get_lease(args.lease)
+            if lease is None:
+                raise NotFound(f"lease not found: {args.lease}")
+            print(
+                render_wireguard_peer(
+                    lease,
+                    WireGuardPeer(
+                        public_key=args.public_key,
+                        target_ip=args.target,
+                        endpoint=args.endpoint,
+                        persistent_keepalive=args.keepalive,
+                    ),
+                ),
+                end="",
+            )
+            return 0
+
+        if args.command == "fips-forward-render":
+            lease = store.get_lease(args.lease)
+            if lease is None:
+                raise NotFound(f"lease not found: {args.lease}")
+            print(
+                render_fips_forward(
+                    lease,
+                    args.target,
+                    target_port=args.target_port,
                     table=args.table,
                 ),
                 end="",

@@ -35,6 +35,12 @@ from .groups import (
     settlement_split,
 )
 from .health import EndpointSelector, HttpProbe, Prober
+from .profiles import (
+    WireGuardPeer,
+    render_fips_forward,
+    render_wireguard_peer,
+    validate_fips_target,
+)
 from .models import (
     CashuPayment,
     Commit,
@@ -121,10 +127,14 @@ __all__ = [
     "UrllibHttp",
     "VIP_KINDS",
     "Vip",
+    "WireGuardPeer",
     "from_iso",
+    "render_fips_forward",
     "render_forward",
     "render_nftables",
+    "render_wireguard_peer",
     "settlement_split",
     "to_iso",
     "utcnow",
+    "validate_fips_target",
 ]

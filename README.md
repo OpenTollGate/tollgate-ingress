@@ -7,10 +7,10 @@ OpenWrt.
 Status: **`node_bond` + control-plane lease/DNS/quote/commit/meter/receipt core,
 atomic multi-leg commit, HTTP API, Cloudflare/deSEC adapters, endpoint
 health/selection, provider groups/VIPs, the Cashu settlement boundary, the
-ingress agent/synthetic probe, and the nftables forward renderer implemented
-(2026-12-08).** The FIPS/WireGuard data-plane drivers, a real Cashu mint
-adapter, and the MCP server are designed in [`docs/PLAN.md`](docs/PLAN.md) and
-tracked there as checklist items.
+ingress agent/synthetic probe, the nftables forward renderer, and the
+WireGuard/FIPS profile renderers implemented (2026-12-08).** The FIPS/WireGuard
+data-plane drivers, a real Cashu mint adapter, and the MCP server are designed
+in [`docs/PLAN.md`](docs/PLAN.md) and tracked there as checklist items.
 
 ## What is here
 
@@ -125,11 +125,14 @@ and the DNS projection of that lease.
   public-path probe that exits non-zero when no endpoint is healthy.
 - `ForwardPlan` / `render_forward` — lease → validated IPv4/IPv6 nftables DNAT
   rule for a FIPS or WireGuard target.
+- `WireGuardPeer` / `render_wireguard_peer` / `render_fips_forward` — profile
+  renderers for WireGuard peers and FIPS targets.
 - CLI — `provider-add`, `service-add`, `lease-allocate`, `lease-list`,
   `lease-release`, `lease-renew`, `quote-create`, `commit-create`,
   `meter-record`, `receipt-create`, `endpoint-add`, `endpoint-select`,
   `group-add`, `vip-add`, `group-select`, `group-settlement`, `tunnel-add`,
-  `tunnel-reconcile`, `synthetic-probe`, `forward-render`, `dns-reconcile`.
+  `tunnel-reconcile`, `synthetic-probe`, `forward-render`,
+  `wireguard-peer-render`, `fips-forward-render`, `dns-reconcile`.
 
 ```sh
 python3 -m pip install -e .

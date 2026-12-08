@@ -35,6 +35,7 @@ from .dataplane import render_forward
 from .dns import DnsProvider, DnsReconciler, MemoryDns
 from .groups import GroupSelector
 from .health import EndpointSelector
+from .profiles import WireGuardPeer, render_fips_forward, render_wireguard_peer
 from .models import (
     Endpoint,
     LeaseState,
@@ -441,6 +442,50 @@ def create_app(
             target,
             target_port=target_port,
             target_port_end=target_port_end,
+            table=table,
+        )
+
+    @app.get(
+        "/v1/leases/{lease_id}/wireguard-peer",
+        response_class=PlainTextResponse,
+    )
+    def render_lease_wireguard_peer(
+        lease_id: str,
+        target: str,
+        public_key: str,
+        endpoint: str = "",
+        keepalive: int = 0,
+    ) -> str:
+        lease = store.get_lease(lease_id)
+        if lease is None:
+            raise NotFound(f"lease not found: {lease_id}")
+        return render_wireguard_peer(
+            lease,
+            WireGuardPeer(
+                public_key=public_key,
+                target_ip=target,
+                endpoint=endpoint,
+                persistent_keepalive=keepalive,
+            ),
+        )
+
+    @app.get(
+        "/v1/leases/{lease_id}/fips-forward",
+        response_class=PlainTextResponse,
+    )
+    def render_lease_fips_forward(
+        lease_id: str,
+        target: str,
+        target_port: int | None = None,
+        table: str = "tollgate_ingress",
+    ) -> str:
+        lease = store.get_lease(lease_id)
+        if lease is None:
+            raise NotFound(f"lease not found: {lease_id}")
+        return render_fips_forward(
+            lease,
+            target,
+            target_port=target_port,
             table=table,
         )
 
