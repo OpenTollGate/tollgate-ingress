@@ -4,7 +4,8 @@ The control plane owns the lease; this module produces the forwarding rule that
 a public ingress host applies. It is intentionally only a renderer: applying
 rules is an explicit operator action (`nft -f`), not something the API does.
 
-IPv4 only for this slice. IPv6 is the next extension.
+IPv4 and IPv6 are supported. The public and target addresses must be the same
+family; a FIPS target is an IPv6 address.
 """
 
 from __future__ import annotations
@@ -34,16 +35,19 @@ class ForwardPlan:
     def validate(self) -> None:
         if self.protocol not in ("tcp", "udp", "any"):
             raise ValueError("protocol must be tcp, udp or any")
+        addresses = {}
         for label, value in (
             ("public_ip", self.public_ip),
             ("target_ip", self.target_ip),
         ):
             try:
-                address = ipaddress.ip_address(value)
+                addresses[label] = ipaddress.ip_address(value)
             except ValueError as exc:
                 raise ValueError(f"{label} must be an IP address: {value}") from exc
-            if address.version != 4:
-                raise ValueError(f"{label} must be IPv4 for this renderer")
+        if addresses["public_ip"].version != addresses["target_ip"].version:
+            raise ValueError(
+                "public_ip and target_ip must be the same address family"
+            )
         for label, value in (
             ("port_start", self.port_start),
             ("port_end", self.port_end),
@@ -85,6 +89,12 @@ def render_nftables(plan: ForwardPlan) -> str:
         if plan.target_port == plan.target_port_end
         else f"{plan.target_port}-{plan.target_port_end}"
     )
+    family = "ip" if ipaddress.ip_address(plan.public_ip).version == 4 else "ip6"
+    target = (
+        plan.target_ip
+        if family == "ip"
+        else f"[{plan.target_ip}]"
+    )
     lines = [
         f"table inet {plan.table} {{",
         "\tchain prerouting {",
@@ -92,8 +102,8 @@ def render_nftables(plan: ForwardPlan) -> str:
     ]
     for protocol in protocols:
         lines.append(
-            f"\t\tip daddr {plan.public_ip} {protocol} dport {source_ports} "
-            f"counter dnat to {plan.target_ip}:{target_ports}"
+            f"\t\t{family} daddr {plan.public_ip} {protocol} dport {source_ports} "
+            f"counter dnat to {target}:{target_ports}"
             f"{plan.comment()}"
         )
     lines.extend(["\t}", "}"])

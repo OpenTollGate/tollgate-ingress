@@ -45,10 +45,11 @@ text. The API never applies rules.
 
 ## Scope
 
-- IPv4 only for this slice.
+- IPv4 and IPv6 are supported. Public and target addresses must be the same
+  family; a FIPS target is IPv6 (`fd00::/8`).
 - The target can be a WireGuard peer address or a FIPS mesh address; the
   renderer does not create the WireGuard peer or the FIPS route, it only
   forwards the public port to that target.
-- IPv6, per-lease counter export, and automatic rule application are next.
+- Per-lease counter export and automatic rule application are next.
 - The lease holder must still be authorized by the data plane (WireGuard key,
   FIPS npub, or the reverse-proxy config).
