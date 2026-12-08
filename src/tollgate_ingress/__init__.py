@@ -14,6 +14,7 @@ from .agent import (
     TunnelDriver,
 )
 from .allocator import Conflict, LeaseAllocator, LeaseError, NoPortAvailable, NotFound
+from .apply import ApplyResult, DataPlaneError, NftablesApplier
 from .cashu import CashuGateway, CashuResult, MemoryCashu, SettlementManager
 from .commerce import (
     CommitManager,
@@ -25,7 +26,13 @@ from .commerce import (
     QuoteNotOpen,
     ReceiptManager,
 )
-from .dataplane import ForwardPlan, render_forward, render_nftables
+from .dataplane import (
+    ForwardPlan,
+    make_forward_plan,
+    render_forward,
+    render_nftables,
+    render_table,
+)
 from .dns import DnsProvider, DnsReconciler, JsonFileDns, MemoryDns
 from .dns_http import CloudflareDns, DeSecDns, UrllibHttp
 from .groups import (
@@ -69,6 +76,7 @@ from .models import (
 from .store import Store
 
 __all__ = [
+    "ApplyResult",
     "CashuGateway",
     "CashuPayment",
     "CashuResult",
@@ -79,6 +87,7 @@ __all__ = [
     "CommitRequest",
     "CommerceError",
     "Conflict",
+    "DataPlaneError",
     "DeSecDns",
     "DnsProvider",
     "ForwardPlan",
@@ -102,6 +111,7 @@ __all__ = [
     "MemoryCashu",
     "MemoryTunnelDriver",
     "MeterStore",
+    "NftablesApplier",
     "NoPortAvailable",
     "NotFound",
     "Prober",
@@ -129,9 +139,11 @@ __all__ = [
     "Vip",
     "WireGuardPeer",
     "from_iso",
+    "make_forward_plan",
     "render_fips_forward",
     "render_forward",
     "render_nftables",
+    "render_table",
     "render_wireguard_peer",
     "settlement_split",
     "to_iso",

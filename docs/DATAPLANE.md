@@ -38,6 +38,26 @@ nft -c -f /etc/nftables.d/tollgate-lease-abc.nft
 nft -f /etc/nftables.d/tollgate-lease-abc.nft
 ```
 
+## Applier
+
+`NftablesApplier` writes one ruleset file and validates it:
+
+```sh
+# write + nft -c, do not apply
+tollgate-ingress --db ingress.db forward-apply \
+  --lease lease-abc --target 10.0.0.2 --target-port 8080 \
+  --path /etc/nftables.d/tollgate-ingress.nft
+
+# write + validate + replace the table
+tollgate-ingress --db ingress.db forward-apply \
+  --lease lease-abc --target 10.0.0.2 --target-port 8080 \
+  --path /etc/nftables.d/tollgate-ingress.nft --apply
+```
+
+`--apply` deletes `table inet tollgate_ingress` (missing is fine), then loads the
+file. That is a short gap; schedule it in a maintenance window for busy hosts.
+`remove()` deletes the table and the file.
+
 ## API
 
 `GET /v1/leases/{id}/forward?target=10.0.0.2&target_port=8080` returns the same
