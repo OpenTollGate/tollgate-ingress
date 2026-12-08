@@ -1,7 +1,9 @@
 # TollGate protocol split + ingress/control-plane + Cashu — plan and checklist
 
 **Date:** 2026-12-08  
-**Status:** planning / draft PRs only — no implementation until compaction/approval.
+**Status:** implementation started 2026-12-08. `node_bond` is merged to
+`OpenTollGate/tollgate-ingress`; the control plane, DNS reconciler,
+FIPS/WireGuard ingress and Cashu entitlement are pending.
 
 ## Objective
 
@@ -598,18 +600,17 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] Add the ConWrt `port_forward` use case + parity goldens.
 - [ ] Extend ConWrt `ddns.py` with AAAA/IPv6, TTL and direct-ingress mode.
 - [ ] Add the ConWrt `paid_ingress` preset and align the lease semantics.
-- [ ] Create the `fips-exit-gate` ingress draft PR (code + tests) — **hold until
-      compaction/approval**.
+- [ ] Create the `fips-exit-gate` ingress PR (code + tests).
 - [ ] Prepare the SHC VPN Cashu/L402 PR — **blocked on private repo access**.
-- [ ] Build the common control plane — **hold until compaction/approval**.
-- [ ] Implement ingress/port lease/Cashu/DNS/TLS/meter in `fips-exit-gate` —
-      **hold**.
+- [ ] Build the common control plane.
+- [ ] Implement ingress/port lease/Cashu/DNS/TLS/meter in `fips-exit-gate`.
 - [ ] Wire the profiles: FIPS, WireGuard (micro-vpn/SHC), MPTCP/Shadowsocks
-      (`tg-mptcp-server`) — **hold**.
+      (`tg-mptcp-server`).
 - [ ] Dogfood on the fleet VPS/FIPS exit with a test page, port lease, Cashu
-      package — **hold**.
-- [ ] Verify E2-R/E5 gates for paid bonding; no billing until green — **hold**.
-- [ ] Update this checklist and report for compaction before implementation.
+      package.
+- [ ] Verify E2-R/E5 gates for paid bonding; no billing until green.
+- [x] Update this checklist and report for compaction before implementation.
+- [ ] Keep this checklist current as work lands.
 
 ## Access / blockers
 
