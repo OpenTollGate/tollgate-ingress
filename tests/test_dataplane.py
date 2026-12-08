@@ -43,6 +43,9 @@ def test_single_port_rule() -> None:
         "ip daddr 203.0.113.10 tcp dport 10000 "
         "counter dnat to 10.0.0.2:8080 comment \"lease lease-abc\""
     ) in script
+    assert "chain postrouting {" in script
+    assert "ct original ip daddr 203.0.113.10" in script
+    assert "lease lease-abc egress" in script
 
 
 def test_ipv6_fips_rule() -> None:
@@ -53,6 +56,8 @@ def test_ipv6_fips_rule() -> None:
         "ip6 daddr 2001:db8::10 tcp dport 10000 "
         "counter dnat to [fd00::1]:8080"
     ) in script
+    assert "ct original ip6 daddr 2001:db8::10" in script
+    assert "lease lease-abc egress" in script
 
 
 def test_range_and_any_protocol() -> None:

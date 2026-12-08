@@ -1,8 +1,8 @@
 """Read nftables per-rule counters and record them in the meter.
 
-The rendered rules carry `counter` and `comment "lease <id>"`. `nft -j list
-table` exposes both; this module sums them by lease and records ingress bytes
-and packets.
+The rendered rules carry `counter` and `comment "lease <id>"` for ingress and
+`comment "lease <id> egress"` for the reverse path. `nft -j list table` exposes
+both; this module sums them by lease and direction and records the meter.
 """
 
 from __future__ import annotations
@@ -23,10 +23,11 @@ class LeaseCounter:
     lease_id: str
     bytes: int
     packets: int
+    direction: str = "ingress"
 
 
 def parse_nft_json(payload: dict) -> list[LeaseCounter]:
-    totals: dict[str, tuple[int, int]] = {}
+    totals: dict[tuple[str, str], tuple[int, int]] = {}
     for item in payload.get("nftables") or []:
         rule = item.get("rule")
         if not rule:
@@ -41,19 +42,31 @@ def parse_nft_json(payload: dict) -> list[LeaseCounter]:
         if not comment or not comment.startswith("lease "):
             continue
         lease_id = comment[len("lease ") :].strip()
+        direction = "ingress"
+        if lease_id.endswith(" egress"):
+            direction = "egress"
+            lease_id = lease_id[: -len(" egress")].strip()
         if not lease_id:
             continue
         values = counter or {}
         byte_count = int(values.get("bytes", 0))
         packet_count = int(values.get("packets", 0))
-        old_bytes, old_packets = totals.get(lease_id, (0, 0))
-        totals[lease_id] = (
+        key = (lease_id, direction)
+        old_bytes, old_packets = totals.get(key, (0, 0))
+        totals[key] = (
             old_bytes + byte_count,
             old_packets + packet_count,
         )
     return [
-        LeaseCounter(lease_id=lease_id, bytes=byte_count, packets=packet_count)
-        for lease_id, (byte_count, packet_count) in sorted(totals.items())
+        LeaseCounter(
+            lease_id=lease_id,
+            bytes=byte_count,
+            packets=packet_count,
+            direction=direction,
+        )
+        for (lease_id, direction), (byte_count, packet_count) in sorted(
+            totals.items()
+        )
     ]
 
 
@@ -89,7 +102,7 @@ class CounterReader:
             try:
                 MeterStore(store).record(
                     counter.lease_id,
-                    "ingress",
+                    counter.direction,
                     counter.bytes,
                     packets=counter.packets,
                     now=now,

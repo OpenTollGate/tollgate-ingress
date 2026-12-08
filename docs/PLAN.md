@@ -612,8 +612,8 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [x] WireGuard peer and FIPS target profile renderers.
 - [x] MCP stdio server over the control-plane actions.
 - [x] nftables applier: write, `nft -c` validate, replace the table, remove.
-- [x] nftables counter export: sum per-lease ingress bytes/packets into the
-      meter.
+- [x] nftables counter export: sum per-lease ingress **and egress**
+      bytes/packets into the meter.
 - [x] WireGuard peer applier: `wg set` apply/remove, dry-run by default.
 - [x] Checklist converted to this live tracker.
 
@@ -628,7 +628,7 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] **P2** ConWrt `paid_ingress` preset and lease-semantics alignment.
 - [ ] **P2** Wire the synthetic probe to a timer/alerting path.
 - [ ] **P2** Apply and verify the renderer on a real ingress host.
-- [ ] **P2** Egress counters and per-port accounting.
+- [ ] **P2** Per-port/per-service accounting breakdown.
 - [ ] **P2** FIPS ingress PR in `fips-exit-gate`; no FIPS core change.
 - [ ] **P2** FIPS route/interface apply and the micro-vpn/SHC adapter.
 - [ ] **P2** MCP network transport/auth if needed.

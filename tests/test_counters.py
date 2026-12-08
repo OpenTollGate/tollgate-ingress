@@ -38,6 +38,14 @@ def fixture(lease_id: str) -> dict:
             {
                 "rule": {
                     "expr": [
+                        {"counter": {"packets": 2, "bytes": 200}},
+                        {"comment": f"lease {lease_id} egress"},
+                    ]
+                }
+            },
+            {
+                "rule": {
+                    "expr": [
                         {"counter": {"packets": 3, "bytes": 300}},
                         {"comment": "lease other-lease"},
                     ]
@@ -88,8 +96,15 @@ def make_store(tmp_path):
 def test_parse_and_sum() -> None:
     counters = parse_nft_json(fixture("lease-a"))
     assert counters == [
-        LeaseCounter(lease_id="lease-a", bytes=1500, packets=15),
-        LeaseCounter(lease_id="other-lease", bytes=300, packets=3),
+        LeaseCounter(
+            lease_id="lease-a", bytes=200, packets=2, direction="egress"
+        ),
+        LeaseCounter(
+            lease_id="lease-a", bytes=1500, packets=15, direction="ingress"
+        ),
+        LeaseCounter(
+            lease_id="other-lease", bytes=300, packets=3, direction="ingress"
+        ),
     ]
 
 
@@ -102,11 +117,16 @@ def test_read_file_and_record(tmp_path) -> None:
     assert counters[0].lease_id == lease.id
 
     result = reader.record(db, counters)
-    assert result["recorded"] == 1
+    assert result["recorded"] == 2
     assert result["errors"]
-    meter = {m.lease_id: m for m in db.list_meters()}[lease.id]
-    assert meter.bytes == 1500
-    assert meter.packets == 15
+    meters = {
+        (meter.lease_id, meter.direction.value): meter
+        for meter in db.list_meters()
+    }
+    assert meters[(lease.id, "ingress")].bytes == 1500
+    assert meters[(lease.id, "ingress")].packets == 15
+    assert meters[(lease.id, "egress")].bytes == 200
+    assert meters[(lease.id, "egress")].packets == 2
     db.close()
 
 
@@ -130,7 +150,7 @@ def test_command_reader_and_sync(tmp_path) -> None:
         ["nft", "-j", "list", "table", "inet", "tollgate_ingress"]
     ]
     result = reader.sync(db)
-    assert result["recorded"] == 1
+    assert result["recorded"] == 2
     assert result["errors"]
     db.close()
 
@@ -154,5 +174,5 @@ def test_cli_counter_sync(tmp_path, capsys) -> None:
         == 0
     )
     out = json.loads(capsys.readouterr().out)
-    assert out["recorded"] == 1
+    assert out["recorded"] == 2
     assert out["errors"]
