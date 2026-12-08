@@ -27,7 +27,9 @@ from .commerce import (
     ReceiptManager,
 )
 from .dns import DnsReconciler, JsonFileDns
+from .health import EndpointSelector, HttpProbe
 from .models import (
+    Endpoint,
     LeaseState,
     MeterDirection,
     Protocol,
@@ -137,6 +139,30 @@ def build_parser() -> argparse.ArgumentParser:
     commit.add_argument("--ptr-name", default="")
 
     commits = commands.add_parser("commit-list", help="list commits")
+
+    endpoint = commands.add_parser("endpoint-add", help="add a service endpoint")
+    endpoint.add_argument("--id", required=True)
+    endpoint.add_argument("--service", required=True)
+    endpoint.add_argument("--public-ip", required=True)
+    endpoint.add_argument("--path", default="direct")
+    endpoint.add_argument("--priority", type=int, default=100)
+    endpoint.add_argument("--health", choices=["up", "down", "unknown"], default="unknown")
+
+    endpoints = commands.add_parser("endpoint-list", help="list endpoints")
+    endpoints.add_argument("--service")
+
+    select = commands.add_parser("endpoint-select", help="pick a healthy endpoint")
+    select.add_argument("--service", required=True)
+    select.add_argument("--allow-unknown", action="store_true")
+
+    mark = commands.add_parser("endpoint-mark", help="set endpoint health")
+    mark.add_argument("--id", required=True)
+    mark.add_argument("--health", choices=["up", "down", "unknown"], required=True)
+
+    probe = commands.add_parser("endpoint-probe", help="probe endpoints and update health")
+    probe.add_argument("--service", required=True)
+    probe.add_argument("--url-template", default="https://{host}/")
+    probe.add_argument("--timeout", type=float, default=5.0)
 
     meter = commands.add_parser("meter-record", help="record directional usage")
     meter.add_argument("--lease", required=True)
@@ -287,6 +313,45 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "commit-list":
             commits = store.list_commits()
             _json({"commits": [asdict(commit) for commit in commits]})
+            return 0
+
+        if args.command == "endpoint-add":
+            endpoint = store.add_endpoint(
+                Endpoint(
+                    id=args.id,
+                    service_id=args.service,
+                    public_ip=args.public_ip,
+                    path=args.path,
+                    priority=args.priority,
+                    health=args.health,
+                )
+            )
+            _json({"endpoint": asdict(endpoint)})
+            return 0
+
+        if args.command == "endpoint-list":
+            endpoints = store.list_endpoints(args.service)
+            _json({"endpoints": [asdict(endpoint) for endpoint in endpoints]})
+            return 0
+
+        if args.command == "endpoint-select":
+            selected = EndpointSelector(store).select(
+                args.service, allow_unknown=args.allow_unknown
+            )
+            _json({"endpoint": asdict(selected) if selected else None})
+            return 0
+
+        if args.command == "endpoint-mark":
+            endpoint = EndpointSelector(store).mark(args.id, args.health)
+            _json({"endpoint": asdict(endpoint)})
+            return 0
+
+        if args.command == "endpoint-probe":
+            results = EndpointSelector(store).probe_all(
+                args.service,
+                HttpProbe(args.url_template, timeout=args.timeout),
+            )
+            _json({"results": results})
             return 0
 
         if args.command == "meter-record":

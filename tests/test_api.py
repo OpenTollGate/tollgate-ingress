@@ -106,6 +106,51 @@ def test_api_flow(client: TestClient) -> None:
     assert released.json()["state"] == "revoked"
 
 
+def test_endpoint_flow(client: TestClient) -> None:
+    _seed(client)
+    assert client.post(
+        "/v1/endpoints",
+        json={
+            "id": "e1",
+            "service_id": "s1",
+            "public_ip": "203.0.113.10",
+            "path": "direct",
+            "priority": 100,
+            "health": "up",
+        },
+    ).status_code == 201
+    assert client.post(
+        "/v1/endpoints",
+        json={
+            "id": "e2",
+            "service_id": "s1",
+            "public_ip": "203.0.113.11",
+            "path": "fips",
+            "priority": 50,
+            "health": "up",
+        },
+    ).status_code == 201
+
+    listed = client.get("/v1/services/s1/endpoints")
+    assert listed.status_code == 200
+    assert len(listed.json()) == 2
+
+    selected = client.get("/v1/services/s1/endpoints/select")
+    assert selected.status_code == 200
+    assert selected.json()["id"] == "e1"
+
+    assert client.post(
+        "/v1/endpoints/e1/health", json={"health": "down"}
+    ).status_code == 200
+    selected = client.get("/v1/services/s1/endpoints/select")
+    assert selected.json()["id"] == "e2"
+
+    assert client.post(
+        "/v1/endpoints/e2/health", json={"health": "down"}
+    ).status_code == 200
+    assert client.get("/v1/services/s1/endpoints/select").status_code == 404
+
+
 def test_api_errors(client: TestClient) -> None:
     assert client.get("/v1/quotes/missing").status_code == 404
     quote_id = _seed(client)

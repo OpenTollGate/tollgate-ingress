@@ -297,6 +297,18 @@ class Store:
             ).fetchall()
         return [self._endpoint(row) for row in rows]
 
+    def get_endpoint(self, endpoint_id: str) -> Endpoint | None:
+        row = self.conn.execute(
+            "SELECT * FROM endpoints WHERE id = ?", (endpoint_id,)
+        ).fetchone()
+        return self._endpoint(row) if row else None
+
+    def set_endpoint_health(self, endpoint_id: str, health: str) -> Endpoint | None:
+        self.conn.execute(
+            "UPDATE endpoints SET health = ? WHERE id = ?", (health, endpoint_id)
+        )
+        return self.get_endpoint(endpoint_id)
+
     # --- leases ------------------------------------------------------------
 
     def overlapping_leases(
