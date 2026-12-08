@@ -61,6 +61,7 @@ def test_tasks_are_site_driven():
     assert "50-grafana-fips.nft.j2" in tasks
     assert "loop: \"{{ obs_allowed_sources }}\"" in tasks
     assert "grafana/provisioning/dashboards/json/" in tasks
+    assert "mt6000-exporter-tunnel.service.j2" in tasks
     assert "docker_compose_v2" in tasks
     # No site-specific address may be baked into the generic role.
     for needle in ("fd36:", "fdb8:", "192.168.50.", "23.182.128.219"):
@@ -70,6 +71,10 @@ def test_tasks_are_site_driven():
 def test_templates_are_parameterised():
     scrape = (ROLE / "templates/scrape.yml.j2").read_text()
     assert "obs_scrape_config" in scrape
+    tunnel = (ROLE / "templates/mt6000-exporter-tunnel.service.j2").read_text()
+    assert "obs_mt6000_tunnel_local_port" in tunnel
+    assert "obs_mt6000_tunnel_remote_host" in tunnel
+    assert "obs_mt6000_tunnel_key" in tunnel
     fips = (ROLE / "templates/50-grafana-fips.nft.j2").read_text()
     assert "obs_allowed_sources" in fips
     env = (ROLE / "templates/env.j2").read_text()

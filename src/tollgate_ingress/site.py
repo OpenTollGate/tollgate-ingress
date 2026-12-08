@@ -264,6 +264,7 @@ def validate_site(data: dict[str, Any]) -> None:
                 "mt6000_exporter_port",
                 "vps_exporter_tunnel_port",
                 "node_exporter_port",
+                "mt6000_tunnel",
                 "tls_pending_until",
             },
             "spec.observability",
@@ -295,6 +296,41 @@ def validate_site(data: dict[str, Any]) -> None:
                 _ip(source, "spec.observability.allowed_sources")
         if "scrape_source" in obs:
             _ip(obs["scrape_source"], "spec.observability.scrape_source")
+        if "mt6000_tunnel" in obs:
+            tunnel = _mapping(
+                obs["mt6000_tunnel"], "spec.observability.mt6000_tunnel"
+            )
+            _reject_unknown(
+                tunnel,
+                {
+                    "enabled",
+                    "host",
+                    "port",
+                    "user",
+                    "key",
+                    "remote_host",
+                    "local_port",
+                    "remote_port",
+                },
+                "spec.observability.mt6000_tunnel",
+            )
+            if "enabled" in tunnel and not isinstance(tunnel["enabled"], bool):
+                raise SiteError(
+                    "spec.observability.mt6000_tunnel.enabled must be a boolean"
+                )
+            for key in ("port", "local_port", "remote_port"):
+                if key in tunnel:
+                    value = tunnel[key]
+                    if not isinstance(value, int) or not 1 <= value <= 65535:
+                        raise SiteError(
+                            f"spec.observability.mt6000_tunnel.{key} "
+                            "must be 1..65535"
+                        )
+            for key in ("host", "user", "key", "remote_host"):
+                if key in tunnel and not isinstance(tunnel[key], str):
+                    raise SiteError(
+                        f"spec.observability.mt6000_tunnel.{key} must be a string"
+                    )
 
     if "ingress" in spec:
         ingress = _mapping(spec["ingress"], "spec.ingress")
@@ -391,8 +427,17 @@ def render_site(site: dict[str, Any], out_dir: str | Path) -> dict[str, Path]:
     )
     host_var_dir = out / "host_vars"
     for node in nodes:
+        # `name` and `roles` are inventory facts, not Ansible variables; keeping
+        # them out of host_vars avoids reserved-name warnings.
+        host_vars = {
+            key: value
+            for key, value in node.items()
+            if key not in {"name", "roles"}
+        }
+        host_vars["site_node_name"] = node["name"]
+        host_vars["site_node_roles"] = node.get("roles", [])
         files[f"host_vars/{node['name']}"] = _write(
-            host_var_dir / f"{node['name']}.yml", _dump(node)
+            host_var_dir / f"{node['name']}.yml", _dump(host_vars)
         )
 
     if obs and scrape is not None:
@@ -484,6 +529,11 @@ def _inventory_line(node: dict[str, Any]) -> str:
     parts = [node["name"], f"ansible_host={host}", f"ansible_user={user}"]
     if port:
         parts.append(f"ansible_port={port}")
+    if addresses.get("public"):
+        # The controller's ~/.ssh/config may map the node name to a FIPS
+        # address or a jump host; a public-address host must use the address in
+        # ansible_host directly.
+        parts.append('ansible_ssh_common_args="-F /dev/null"')
     return " ".join(parts)
 
 
@@ -504,7 +554,15 @@ def _render_scrape(
             "addresses"
         ].get("lan")
         port = obs.get("mt6000_exporter_port", 9101)
-        exporter_target = _bracket_target(addr, port)
+        tunnel = obs.get("mt6000_tunnel", {})
+        if tunnel.get("enabled"):
+            # The exporter node is behind NAT; reach it over the reverse tunnel
+            # rather than depending on an ad-hoc FIPS peer path.
+            exporter_target = (
+                f"127.0.0.1:{tunnel.get('local_port', 19101)}"
+            )
+        else:
+            exporter_target = _bracket_target(addr, port)
 
     obs_node = by_name.get(obs.get("host", ""), {})
     labels = {
@@ -588,12 +646,23 @@ def _render_observability_vars(
     else:
         root_url = "http://127.0.0.1:3000"
 
+    tunnel = obs.get("mt6000_tunnel", {})
     return {
         "obs_access": access,
         "obs_public_hostname": hostname,
         "obs_anonymous_viewer": obs.get("anonymous_viewer", True),
         "obs_grafana_root_url": root_url,
         "obs_allowed_sources": obs.get("allowed_sources", []),
+        "obs_mt6000_tunnel_enabled": bool(tunnel.get("enabled")),
+        "obs_mt6000_tunnel_host": tunnel.get("host", "127.0.0.1"),
+        "obs_mt6000_tunnel_port": tunnel.get("port", 2222),
+        "obs_mt6000_tunnel_user": tunnel.get("user", ""),
+        "obs_mt6000_tunnel_key": tunnel.get("key", "/home/debian/.ssh/id_fleet"),
+        "obs_mt6000_tunnel_remote_host": _bracket_host(
+            tunnel.get("remote_host", "127.0.0.1")
+        ),
+        "obs_mt6000_tunnel_local_port": tunnel.get("local_port", 19101),
+        "obs_mt6000_tunnel_remote_port": tunnel.get("remote_port", 9101),
         "obs_vps_host": (
             server_addr.get("public") or server_addr.get("fips") or ""
         ),
@@ -688,6 +757,10 @@ def _dump(value: Any) -> str:
     if yaml is None:  # pragma: no cover
         return json.dumps(value, indent=2, sort_keys=True) + "\n"
     return yaml.safe_dump(value, sort_keys=True)
+
+
+def _bracket_host(host: str) -> str:
+    return f"[{host}]" if ":" in str(host) else str(host)
 
 
 def _bracket_target(host: str, port: int | str) -> str:
