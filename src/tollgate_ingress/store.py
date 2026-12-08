@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Iterator
 
 from .models import (
+    CashuPayment,
     Commit,
     DnsRecord,
     DnsRecordType,
@@ -152,6 +153,19 @@ CREATE TABLE IF NOT EXISTS receipts (
     signature TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS cashu_payments (
+    id TEXT PRIMARY KEY,
+    receipt_id TEXT NOT NULL REFERENCES receipts(id),
+    mint TEXT NOT NULL DEFAULT '',
+    amount_msat INTEGER NOT NULL DEFAULT 0,
+    token_hash TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_cashu_receipt ON cashu_payments(receipt_id);
 
 CREATE TABLE IF NOT EXISTS dns_records (
     zone TEXT NOT NULL,
@@ -600,7 +614,7 @@ class Store:
             FROM quotes
             JOIN commit_quotes ON commit_quotes.quote_id = quotes.id
             WHERE commit_quotes.commit_id = ?
-            ORDER BY quotes.created_at, quotes.id
+            ORDER BY commit_quotes.rowid
             """,
             (commit_id,),
         ).fetchall()
@@ -628,7 +642,7 @@ class Store:
             FROM leases
             JOIN commit_leases ON commit_leases.lease_id = leases.id
             WHERE commit_leases.commit_id = ?
-            ORDER BY leases.created_at, leases.id
+            ORDER BY commit_leases.rowid
             """,
             (commit_id,),
         ).fetchall()
@@ -721,6 +735,67 @@ class Store:
             ).fetchall()
         return [self._receipt(row) for row in rows]
 
+    def get_receipt(self, receipt_id: str) -> Receipt | None:
+        row = self.conn.execute(
+            "SELECT * FROM receipts WHERE id = ?", (receipt_id,)
+        ).fetchone()
+        return self._receipt(row) if row else None
+
+    # --- Cashu settlement --------------------------------------------------
+
+    def add_cashu_payment(self, payment: CashuPayment) -> CashuPayment:
+        self.conn.execute(
+            """
+            INSERT INTO cashu_payments
+                (id, receipt_id, mint, amount_msat, token_hash, state, detail,
+                 created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                payment.id,
+                payment.receipt_id,
+                payment.mint,
+                payment.amount_msat,
+                payment.token_hash,
+                payment.state,
+                payment.detail,
+                to_iso(payment.created_at),
+            ),
+        )
+        return payment
+
+    def get_cashu_payment(self, payment_id: str) -> CashuPayment | None:
+        row = self.conn.execute(
+            "SELECT * FROM cashu_payments WHERE id = ?", (payment_id,)
+        ).fetchone()
+        return self._cashu_payment(row) if row else None
+
+    def list_cashu_payments(
+        self, receipt_id: str | None = None
+    ) -> list[CashuPayment]:
+        if receipt_id:
+            rows = self.conn.execute(
+                "SELECT * FROM cashu_payments WHERE receipt_id = ? ORDER BY created_at, id",
+                (receipt_id,),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT * FROM cashu_payments ORDER BY created_at, id"
+            ).fetchall()
+        return [self._cashu_payment(row) for row in rows]
+
+    def get_settled_payment(self, receipt_id: str) -> CashuPayment | None:
+        row = self.conn.execute(
+            """
+            SELECT * FROM cashu_payments
+            WHERE receipt_id = ? AND state = 'settled'
+            ORDER BY created_at
+            LIMIT 1
+            """,
+            (receipt_id,),
+        ).fetchone()
+        return self._cashu_payment(row) if row else None
+
     # --- DNS projection ----------------------------------------------------
 
     def upsert_dns_record(self, record: DnsRecord) -> DnsRecord:
@@ -779,6 +854,7 @@ class Store:
             "commits",
             "meters",
             "receipts",
+            "cashu_payments",
             "dns_records",
         )
         return {
@@ -912,5 +988,18 @@ class Store:
             bytes_out=row["bytes_out"],
             msat=row["msat"],
             signature=row["signature"],
+            created_at=from_iso(row["created_at"]),
+        )
+
+    @staticmethod
+    def _cashu_payment(row: sqlite3.Row) -> CashuPayment:
+        return CashuPayment(
+            id=row["id"],
+            receipt_id=row["receipt_id"],
+            mint=row["mint"],
+            amount_msat=row["amount_msat"],
+            token_hash=row["token_hash"],
+            state=row["state"],
+            detail=row["detail"],
             created_at=from_iso(row["created_at"]),
         )

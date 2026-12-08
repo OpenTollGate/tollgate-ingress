@@ -205,6 +205,20 @@ class Receipt:
 
 
 @dataclass
+class CashuPayment:
+    """A settlement attempt for a receipt. The token itself is never stored."""
+
+    id: str
+    receipt_id: str
+    mint: str
+    amount_msat: int
+    token_hash: str
+    state: str
+    detail: str = ""
+    created_at: datetime = field(default_factory=utcnow)
+
+
+@dataclass
 class DnsRecord:
     """A DNS record derived from a lease. DNS is a projection, not the truth."""
 

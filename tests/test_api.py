@@ -7,7 +7,7 @@ pytest.importorskip("httpx")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from tollgate_ingress import MemoryDns, Store  # noqa: E402
+from tollgate_ingress import MemoryCashu, MemoryDns, Store  # noqa: E402
 from tollgate_ingress.api import create_app  # noqa: E402
 
 
@@ -201,6 +201,51 @@ def test_bulk_commit(client: TestClient) -> None:
     assert [lease["id"] for lease in replay.json()["leases"]] == [
         lease["id"] for lease in leases
     ]
+
+
+def test_settlement_api(tmp_path) -> None:
+    store = Store(tmp_path / "settle.db")
+    gateway = MemoryCashu()
+    app = create_app(store, MemoryDns(), "ingress.example", gateway)
+    with TestClient(app) as client:
+        quote_id = _seed(client)
+        commit = client.post(
+            "/v1/commits",
+            json={
+                "quote_id": quote_id,
+                "payer_id": "npub1test",
+                "idempotency_key": "settle-1",
+            },
+        ).json()
+        lease_id = commit["leases"][0]["id"]
+        commit_id = commit["commit"]["id"]
+        client.post(
+            "/v1/meters",
+            json={"lease_id": lease_id, "direction": "egress", "bytes": 100},
+        )
+        receipt = client.post(
+            "/v1/receipts",
+            json={"commit_id": commit_id, "lease_id": lease_id},
+        ).json()
+        gateway.register("cashuA-test", receipt["msat"], "mint.test")
+
+        settled = client.post(
+            f"/v1/receipts/{receipt['id']}/settle",
+            json={"token": "cashuA-test"},
+        )
+        assert settled.status_code == 201
+        assert settled.json()["state"] == "settled"
+
+        replay = client.post(
+            f"/v1/receipts/{receipt['id']}/settle",
+            json={"token": "other-token"},
+        )
+        assert replay.json()["id"] == settled.json()["id"]
+
+        payments = client.get(f"/v1/receipts/{receipt['id']}/payments")
+        assert payments.status_code == 200
+        assert len(payments.json()) == 1
+    store.close()
 
 
 def test_api_errors(client: TestClient) -> None:

@@ -2,8 +2,8 @@
 
 Status: **implemented and tested (2026-12-08).** This is the lease + DNS
 projection core plus quote/commit, directional meters, receipts, the HTTP API,
-Cloudflare/deSEC adapters, and endpoint health/selection. Cashu settlement and
-the MCP server are next.
+Cloudflare/deSEC adapters, endpoint health/selection, and the Cashu settlement
+boundary. A real mint adapter and the MCP server are next.
 
 ## Why this slice
 
@@ -65,10 +65,21 @@ reconciler.
   connections, updates the lease total, and moves the lease to `expired` when
   the quota is reached.
 - `ReceiptManager.create` sums the two directions and computes
-  `msat = price_msat + rate_msat_per_byte * (bytes_in + bytes_out)`. The
-  signature is a placeholder for the Cashu settlement adapter.
+  `msat = price_msat + rate_msat_per_byte * (bytes_in + bytes_out)`.
 - A quote can be committed only once. A failed allocation rolls the transaction
   back and leaves the quote open.
+
+## Cashu settlement
+
+`SettlementManager` takes a receipt id and a Cashu token, asks a
+`CashuGateway` to redeem the receipt total, and records a `CashuPayment`. The
+token itself is never stored: only a SHA-256 hash, the mint, the amount, the
+state and the gateway's detail. A settled receipt is never charged twice; a
+failed attempt can be retried with a new token.
+
+`MemoryCashu` is the test/dry-run gateway. A real adapter implements
+`CashuGateway.redeem` (a NUT-03 swap or a Lightning-backed payment) and returns
+the same `CashuResult`.
 
 ## DNS projection
 
@@ -172,6 +183,8 @@ Endpoints:
 | `GET` | `/v1/leases/{id}/meters` | directional meters |
 | `POST` | `/v1/meters` | record usage |
 | `GET/POST` | `/v1/receipts` | list/create a receipt |
+| `POST` | `/v1/receipts/{id}/settle` | redeem a Cashu token |
+| `GET` | `/v1/receipts/{id}/payments` | settlement attempts |
 | `GET` | `/v1/services/{id}/endpoints` | list endpoints |
 | `POST` | `/v1/endpoints` | add an endpoint |
 | `POST` | `/v1/endpoints/{id}/health` | set endpoint health |
@@ -196,6 +209,7 @@ The suite covers:
 - quote expiry, commit idempotency, commit conflict rollback;
 - multi-leg commit, rollback, and per-lease quote attribution;
 - directional meters, quota exhaustion, receipt totals;
+- Cashu settlement, token hashing, duplicate-settlement refusal, retry;
 - DNS create/update/delete, ownership, grace and PTR;
 - Cloudflare and deSEC request/response mapping and ownership marking;
 - endpoint selection, health marking, probing and the HTTP probe URL;
@@ -204,7 +218,7 @@ The suite covers:
 
 ## What is next
 
-- Cashu/L402 settlement using the receipt total; packages and top-ups.
+- A real Cashu mint adapter and L402 packages/top-ups.
 - MCP server over the same actions.
 - A DuckDNS adapter if that provider is needed.
 - A synthetic external ingress probe and the ingress agent.

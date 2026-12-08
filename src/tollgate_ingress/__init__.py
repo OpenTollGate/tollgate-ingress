@@ -6,6 +6,7 @@ entitlement and the HTTP/MCP API are the next slices.
 """
 
 from .allocator import Conflict, LeaseAllocator, LeaseError, NoPortAvailable, NotFound
+from .cashu import CashuGateway, CashuResult, MemoryCashu, SettlementManager
 from .commerce import (
     CommitManager,
     CommitRequest,
@@ -20,6 +21,7 @@ from .dns import DnsProvider, DnsReconciler, JsonFileDns, MemoryDns
 from .dns_http import CloudflareDns, DeSecDns, UrllibHttp
 from .health import EndpointSelector, HttpProbe, Prober
 from .models import (
+    CashuPayment,
     Commit,
     DnsRecord,
     DnsRecordType,
@@ -43,6 +45,9 @@ from .models import (
 from .store import Store
 
 __all__ = [
+    "CashuGateway",
+    "CashuPayment",
+    "CashuResult",
     "CloudflareDns",
     "Commit",
     "CommitManager",
@@ -65,6 +70,7 @@ __all__ = [
     "MemoryDns",
     "Meter",
     "MeterDirection",
+    "MemoryCashu",
     "MeterStore",
     "NoPortAvailable",
     "NotFound",
@@ -81,6 +87,7 @@ __all__ = [
     "ReconcileResult",
     "Service",
     "ServiceType",
+    "SettlementManager",
     "Store",
     "UrllibHttp",
     "from_iso",

@@ -20,6 +20,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from .allocator import Conflict, LeaseAllocator, LeaseError, NoPortAvailable, NotFound
+from .cashu import CashuGateway, MemoryCashu, SettlementManager
 from .commerce import (
     CommitManager,
     CommitRequest,
@@ -161,6 +162,10 @@ class DnsReconcileIn(BaseModel):
     grace_seconds: int = 300
 
 
+class SettleIn(BaseModel):
+    token: str
+
+
 def _out(value: Any) -> Any:
     return jsonable_encoder(asdict(value))
 
@@ -169,9 +174,11 @@ def create_app(
     store: Store,
     dns: DnsProvider | None = None,
     zone: str = "",
+    cashu: CashuGateway | None = None,
 ) -> FastAPI:
     store.initialize()
     dns = dns or MemoryDns()
+    cashu = cashu or MemoryCashu()
     app = FastAPI(title="tollgate-ingress", version="0.1.0")
 
     @app.exception_handler(NotFound)
@@ -351,6 +358,21 @@ def create_app(
                 commit_id=body.commit_id, lease_id=body.lease_id
             )
         )
+
+    @app.post("/v1/receipts/{receipt_id}/settle", status_code=201)
+    def settle_receipt(receipt_id: str, body: SettleIn) -> Any:
+        return _out(
+            SettlementManager(store, cashu).settle_receipt(
+                receipt_id, body.token
+            )
+        )
+
+    @app.get("/v1/receipts/{receipt_id}/payments")
+    def list_payments(receipt_id: str) -> list[Any]:
+        return [
+            _out(payment)
+            for payment in SettlementManager(store, cashu).list(receipt_id)
+        ]
 
     @app.post("/v1/dns/reconcile")
     def reconcile_dns(body: DnsReconcileIn) -> Any:

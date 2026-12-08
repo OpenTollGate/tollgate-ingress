@@ -57,10 +57,10 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
 - Blog:
   [Always-working ingress](https://github.com/OpenTollGate/tollgate-ingress/blob/main/docs/blog/2026-12-08-always-working-ingress.md).
 - Control-plane core: SQLite lease store, allocator, DNS reconciler,
-  quote/commit, atomic multi-leg commit, directional meters, receipts, CLI,
-  HTTP API, Cloudflare/deSEC adapters, endpoint health/selection, and 50 tests
-  in `src/tollgate_ingress` and `tests/`; documented in
-  `docs/CONTROL-PLANE.md`.
+  quote/commit, atomic multi-leg commit, directional meters, receipts, Cashu
+  settlement boundary, CLI, HTTP API, Cloudflare/deSEC adapters, endpoint
+  health/selection, and 55 tests in `src/tollgate_ingress` and `tests/`;
+  documented in `docs/CONTROL-PLANE.md`.
 - Verified on x280 (Ubuntu 24.04, MPTCP on): two endpoints and per-source rules,
   main default unchanged, teardown clean. MT6000: supervisor syntax and
   read-only status.
@@ -586,11 +586,13 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [x] Real DNS adapters: Cloudflare and deSEC, with ownership markers.
 - [x] Endpoint health, probing and priority selection.
 - [x] Atomic multi-leg commit with per-lease quote attribution.
+- [x] Cashu settlement boundary: receipt → gateway → payment record; token
+      hashed, duplicate settlement refused.
 - [x] Checklist converted to this live tracker.
 
 ### Next (unblocked, in order)
 
-- [ ] **P1** Cashu/L402 settlement from receipts; packages and top-ups.
+- [ ] **P1** Real Cashu mint adapter and L402 packages/top-ups.
 - [ ] **P1** TUN/TPROXY steering adapter for laptops.
 - [ ] **P1** Apply `node_bond` on x280/MT6000 with a real paid server; measure
       subflows; run it twice for hardware idempotency.
