@@ -10,6 +10,7 @@ family; a FIPS target is an IPv6 address.
 
 from __future__ import annotations
 
+import hashlib
 import ipaddress
 import re
 from dataclasses import dataclass
@@ -32,6 +33,7 @@ class ForwardPlan:
     lease_id: str = ""
     table: str = "tollgate_ingress"
     count_egress: bool = True
+    mark: int | None = None
 
     def validate(self) -> None:
         if self.protocol not in ("tcp", "udp", "any"):
@@ -69,6 +71,17 @@ class ForwardPlan:
             )
         if not _TABLE_RE.fullmatch(self.table):
             raise ValueError("table must be alphanumeric/underscore")
+        if self.mark is not None and not 1 <= int(self.mark) <= 0xFFFFFFFF:
+            raise ValueError("mark must be between 1 and 0xffffffff")
+
+    def effective_mark(self) -> int:
+        if self.mark is not None:
+            return int(self.mark) & 0xFFFFFFFF
+        seed = self.lease_id or f"{self.public_ip}:{self.port_start}"
+        mark = int.from_bytes(
+            hashlib.sha256(seed.encode()).digest()[:4], "big"
+        )
+        return mark or 1
 
     def comment(self, suffix: str = "") -> str:
         if not self.lease_id:
@@ -91,25 +104,23 @@ def _rule_lines(plan: ForwardPlan) -> list[str]:
     )
     family = "ip" if ipaddress.ip_address(plan.public_ip).version == 4 else "ip6"
     target = plan.target_ip if family == "ip" else f"[{plan.target_ip}]"
+    mark = (
+        f" ct mark set 0x{plan.effective_mark():08x}"
+        if plan.count_egress
+        else ""
+    )
     return [
         f"\t\t{family} daddr {plan.public_ip} {protocol} dport {source_ports} "
-        f"counter dnat to {target}:{target_ports}"
+        f"counter{mark} dnat to {target}:{target_ports}"
         f"{plan.comment()}"
         for protocol in protocols
     ]
 
 
 def _egress_lines(plan: ForwardPlan) -> list[str]:
-    family = "ip" if ipaddress.ip_address(plan.public_ip).version == 4 else "ip6"
-    source_ports = (
-        str(plan.port_start)
-        if plan.port_start == plan.port_end
-        else f"{plan.port_start}-{plan.port_end}"
-    )
     return [
-        f"\t\tct original {family} daddr {plan.public_ip} "
-        f"ct original proto-dst {source_ports} counter"
-        f"{plan.comment(' egress')}"
+        f"\t\tct direction reply ct mark 0x{plan.effective_mark():08x} "
+        f"counter{plan.comment(' egress')}"
     ]
 
 
@@ -152,8 +163,16 @@ def render_table(
     table_name = table or plans[0].table
     if not _TABLE_RE.fullmatch(table_name):
         raise ValueError("table must be alphanumeric/underscore")
+    seen_marks: dict[int, str] = {}
     for plan in plans:
         plan.validate()
+        mark = plan.effective_mark()
+        owner = plan.lease_id or f"{plan.public_ip}:{plan.port_start}"
+        if mark in seen_marks and seen_marks[mark] != owner:
+            raise ValueError(
+                f"conntrack mark collision: {owner} and {seen_marks[mark]}"
+            )
+        seen_marks[mark] = owner
     lines = [f"table inet {table_name} {{"]
     lines.append("\tchain prerouting {")
     lines.append("\t\ttype nat hook prerouting priority dstnat; policy accept;")

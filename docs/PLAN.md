@@ -65,10 +65,10 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   health/selection, provider groups/VIPs, ingress agent/synthetic probe,
   nftables forward renderer (IPv4/IPv6), nftables applier, nftables counter
   export, WireGuard/FIPS profile renderers, WireGuard peer applier, MCP stdio
-  server, and a probe systemd timer/alert wrapper; 101 tests (+1 privileged
+  server, and a probe systemd timer/alert wrapper; 102 tests (+1 privileged
   nft skip) in `src/tollgate_ingress` and `tests/`; documented in
   `docs/CONTROL-PLANE.md`, `docs/INGRESS-AGENT.md`, `docs/DATAPLANE.md`,
-  `docs/PROFILES.md` and `docs/MCP.md`.
+  `docs/PROFILES.md`, `docs/MCP.md` and `docs/VERIFICATION.md`.
 - `node_bond` TUN/TPROXY mode: `ss-redir`, nftables output redirect, forwarded
   TPROXY, fwmark/local route, server/local-subnet exclusions, and
   `nft -c` validation; documented in `docs/NODE-BOND.md`.
@@ -616,6 +616,8 @@ Create the repo (org admin confirmed; does not exist yet) and build:
       bytes/packets into the meter.
 - [x] WireGuard peer applier: `wg set` apply/remove, dry-run by default.
 - [x] Synthetic probe systemd timer and optional alert command.
+- [x] Container-level verification: real `nft -c/-f`, ingress/egress counters,
+      and real `wg set`/remove.
 - [x] Checklist converted to this live tracker.
 
 ### Next (unblocked, in order)
@@ -627,7 +629,8 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] **P2** ConWrt `port-forward` merge and hardware apply.
 - [ ] **P2** ConWrt `ddns.py` AAAA/IPv6, TTL, and direct-ingress mode.
 - [ ] **P2** ConWrt `paid_ingress` preset and lease-semantics alignment.
-- [ ] **P2** Apply and verify the renderer on a real ingress host.
+- [ ] **P2** Apply and verify on the fleet ingress host (container verification
+      is done).
 - [ ] **P2** Per-port/per-service accounting breakdown.
 - [ ] **P2** FIPS ingress PR in `fips-exit-gate`; no FIPS core change.
 - [ ] **P2** FIPS route/interface apply and the micro-vpn/SHC adapter.

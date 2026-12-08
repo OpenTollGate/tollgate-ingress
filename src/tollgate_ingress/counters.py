@@ -32,12 +32,14 @@ def parse_nft_json(payload: dict) -> list[LeaseCounter]:
         rule = item.get("rule")
         if not rule:
             continue
-        comment = None
+        # nft -j puts the comment on the rule; accept the expression form too
+        # for fixtures and older dumps.
+        comment = rule.get("comment")
         counter = None
         for expr in rule.get("expr") or []:
             if "counter" in expr:
                 counter = expr["counter"]
-            if "comment" in expr:
+            if "comment" in expr and not comment:
                 comment = expr["comment"]
         if not comment or not comment.startswith("lease "):
             continue
