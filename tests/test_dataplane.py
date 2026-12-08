@@ -45,6 +45,16 @@ def test_single_port_rule() -> None:
     ) in script
 
 
+def test_ipv6_fips_rule() -> None:
+    lease = make_lease()
+    lease.public_ip = "2001:db8::10"
+    script = render_forward(lease, "fd00::1", target_port=8080)
+    assert (
+        "ip6 daddr 2001:db8::10 tcp dport 10000 "
+        "counter dnat to [fd00::1]:8080"
+    ) in script
+
+
 def test_range_and_any_protocol() -> None:
     lease = make_lease(Protocol.ANY, 10000, 10005)
     script = render_forward(lease, "10.0.0.2", target_port=8080)
@@ -63,7 +73,15 @@ def test_invalid_plans() -> None:
         target_port_end=8080,
     )
     with pytest.raises(ValueError):
-        render_nftables(ForwardPlan(**{**base, "public_ip": "fd00::1"}))
+        render_nftables(
+            ForwardPlan(
+                **{
+                    **base,
+                    "public_ip": "2001:db8::10",
+                    "target_ip": "10.0.0.2",
+                }
+            )
+        )
     with pytest.raises(ValueError):
         render_nftables(ForwardPlan(**{**base, "target_ip": "host.example"}))
     with pytest.raises(ValueError):
@@ -82,20 +100,31 @@ def test_nft_syntax(tmp_path) -> None:
     if not shutil.which("nft"):
         pytest.skip("nft not installed")
     path = tmp_path / "forward.nft"
-    path.write_text(
-        render_forward(make_lease(Protocol.ANY, 10000, 10005), "10.0.0.2", target_port=8080)
+
+    def check(script: str) -> None:
+        path.write_text(script)
+        result = subprocess.run(
+            ["nft", "-c", "-f", str(path)],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0 and (
+            "Operation not permitted" in result.stderr
+            or "cache initialization failed" in result.stderr
+        ):
+            pytest.skip("nft syntax check needs privileges")
+        assert result.returncode == 0, result.stderr
+
+    check(
+        render_forward(
+            make_lease(Protocol.ANY, 10000, 10005),
+            "10.0.0.2",
+            target_port=8080,
+        )
     )
-    result = subprocess.run(
-        ["nft", "-c", "-f", str(path)],
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0 and (
-        "Operation not permitted" in result.stderr
-        or "cache initialization failed" in result.stderr
-    ):
-        pytest.skip("nft syntax check needs privileges")
-    assert result.returncode == 0, result.stderr
+    ipv6 = make_lease(Protocol.ANY, 10000, 10005)
+    ipv6.public_ip = "2001:db8::10"
+    check(render_forward(ipv6, "fd00::1", target_port=8080))
 
 
 def test_cli_forward_render(tmp_path, capsys) -> None:

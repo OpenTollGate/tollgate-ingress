@@ -123,8 +123,8 @@ and the DNS projection of that lease.
   split.
 - `IngressAgent` / `SyntheticProbe` — make-before-break tunnel reconcile and a
   public-path probe that exits non-zero when no endpoint is healthy.
-- `ForwardPlan` / `render_forward` — lease → validated nftables DNAT rule for a
-  FIPS or WireGuard target.
+- `ForwardPlan` / `render_forward` — lease → validated IPv4/IPv6 nftables DNAT
+  rule for a FIPS or WireGuard target.
 - CLI — `provider-add`, `service-add`, `lease-allocate`, `lease-list`,
   `lease-release`, `lease-renew`, `quote-create`, `commit-create`,
   `meter-record`, `receipt-create`, `endpoint-add`, `endpoint-select`,
