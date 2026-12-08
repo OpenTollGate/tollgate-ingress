@@ -4,10 +4,11 @@ Control plane and node agent for **paid public ingress**: port leases, DNS/TLS,
 per-service metering, Cashu packages, and multi-WAN bonding on Ubuntu and
 OpenWrt.
 
-Status: **`node_bond` + control-plane lease/DNS/quote/commit/meter/receipt core
-and HTTP API implemented (2026-12-08).** The FIPS/WireGuard ingress data planes,
-Cashu/L402 settlement, and the MCP server are designed in
-[`docs/PLAN.md`](docs/PLAN.md) and tracked there as checklist items.
+Status: **`node_bond` + control-plane lease/DNS/quote/commit/meter/receipt core,
+HTTP API, and Cloudflare/deSEC adapters implemented (2026-12-08).** The
+FIPS/WireGuard ingress data planes, Cashu/L402 settlement, and the MCP server
+are designed in [`docs/PLAN.md`](docs/PLAN.md) and tracked there as checklist
+items.
 
 ## What is here
 
@@ -98,6 +99,7 @@ and the DNS projection of that lease.
   exhaustion, and a receipt total ready for Cashu settlement.
 - `DnsReconciler` — `A`/`AAAA`, an ownership `TXT`, optional `PTR`; creates,
   updates, and deletes only owned records after a grace period.
+- DNS adapters — `MemoryDns`, `JsonFileDns`, `CloudflareDns`, `DeSecDns`.
 - CLI — `provider-add`, `service-add`, `lease-allocate`, `lease-list`,
   `lease-release`, `lease-renew`, `quote-create`, `commit-create`,
   `meter-record`, `receipt-create`, `dns-reconcile`.
