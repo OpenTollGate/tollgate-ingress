@@ -37,12 +37,46 @@ default via 10.255.220.1 dev tun0
 The old JWT is invalid because the signing key changed. The tunnel stayed up;
 the token is for the admin/config API, not the data path.
 
+## Shadowsocks key rotation (2026-12-08)
+
+The Shadowsocks libev `65101` key was inadvertently printed while inspecting
+the OMR server config. It was rotated immediately.
+
+Files updated (both mode `0600`, they were `0644` before):
+
+- `/etc/shadowsocks-libev/manager.json` → `port_key["65101"]`
+- `/root/.shadowsocks/.shadowsocks_65101.conf` → `key`
+- `/root/openmptcprouter_config.txt` → the “Your shadowsocks key” line
+
+Procedure:
+
+1. Generate a 32-byte **URL-safe** base64 key
+   (`base64.urlsafe_b64encode(os.urandom(32))`). A standard base64 key
+   containing `+` or `/` is rejected by `ss-server`.
+2. Replace the key in both Shadowsocks files in place and chmod `0600`.
+3. `systemctl restart shadowsocks-libev-manager@manager.service`.
+4. Verify listeners on `0.0.0.0:65101` and `[::]:65101` and no
+   `Invalid key` in the journal.
+
+Result:
+
+```text
+new key sha256 prefix: 0904ee39ddc3
+65101: LISTEN 0.0.0.0:65101, [::]:65101
+config modes: 600 manager.json, 600 .shadowsocks_65101.conf
+```
+
+The MT6000 uses `shadowsocks-rust` on `65280`, not libev `65101`, so the router
+was unaffected: `token_error=0`, `omr.server=up`, default via `tun0`. The old
+key is invalid.
+
 ## Also exposed
 
 The same inspection printed the “OpenMPTCProuter ADMIN API Server key” from
 `/root/openmptcprouter_config.txt` and `users[0].admin.user_password`. That is a
 separate admin credential. Rotate it if it was shared; it will invalidate admin
-UI sessions. The router JWT rotation above does not change it.
+UI sessions. The router JWT rotation above does not change it. The Shadowsocks
+rotation above does not change it either.
 
 ## Safety
 

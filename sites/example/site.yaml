@@ -1,0 +1,122 @@
+# Example site for the generic tollgate-ingress tooling.
+#
+# Copy this file, replace the addresses and port roles, and run:
+#   tollgate-ingress site validate --site sites/example/site.yaml
+#   tollgate-ingress site render   --site sites/example/site.yaml --out build/example
+apiVersion: tollgate/v1
+kind: Site
+metadata:
+  name: example
+  labels:
+    owner: example-operator
+spec:
+  domain: example.net
+
+  nodes:
+    - name: router
+      roles: [bond-client, router, dhcp-server]
+      addresses:
+        lan: 192.0.2.1
+        fips: "fd00:0:0:1::1"
+      dhcp:
+        interface: br-lan
+        range: 100-249
+        reservations:
+          - name: laptop
+            mac: "02:00:00:00:00:01"
+            ip: 192.0.2.160
+
+    - name: upstream-gw
+      roles: [wan-gateway, dhcp-server]
+      addresses:
+        lan: 198.51.100.1
+      dhcp:
+        range: 10-10
+        reservations:
+          - name: router-wan
+            mac: "02:00:00:00:00:02"
+            ip: 198.51.100.10
+
+    - name: exporter
+      roles: [bond-exporter]
+      addresses:
+        fips: "fd00:0:0:2::1"
+
+    - name: observability
+      roles: [observability, ingress-control, ingress-agent]
+      addresses:
+        fips: "fd00:0:0:3::1"
+        public: 203.0.113.10
+
+    - name: edge
+      roles: [edge-proxy]
+      addresses:
+        public: 203.0.113.11
+
+    - name: bond-server
+      roles: [bond-server]
+      addresses:
+        public: 203.0.113.20
+        ssh_port: 2222
+
+  wan_legs:
+    - id: wan1
+      node: router
+      device: eth0
+      kind: wired
+      upstream: isp-a
+      proto: dhcp
+      mptcp:
+        multipath: true
+        backup: false
+      cost:
+        model: free
+
+    - id: wan2
+      node: router
+      device: eth1
+      kind: cellular
+      upstream: upstream-gw
+      proto: dhcp
+      routing:
+        table: 12
+        metric: 12
+      mptcp:
+        multipath: true
+        backup: true
+      cost:
+        model: metered
+        price_msat_per_byte: 1.5
+        paid: false
+
+  bonds:
+    - client: router
+      server: bond-server
+      tunnel: tun0
+
+  observability:
+    host: observability
+    access: public-http
+    public_hostname: bond.example.net
+    edge_host: edge
+    edge_upstream: 127.0.0.1:13000
+    anonymous_viewer: true
+    public_admin: false
+    retention: 90d
+    scrape_source: "fd00:0:0:3::1"
+    allowed_sources:
+      - "fd00:0:0:9::1"
+    mt6000_exporter_port: 9101
+    vps_exporter_tunnel_port: 19100
+    node_exporter_port: 9190
+
+  ingress:
+    control_plane: observability
+    agent: observability
+    services:
+      - id: bond
+        type: bonding
+        priced: true
+        quote:
+          currency: msat
+          price_msat_per_byte: 1.5

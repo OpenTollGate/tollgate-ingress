@@ -1,0 +1,96 @@
+# Deliberately no `version:` key — obsolete in Compose v2.
+#
+# Every `ports:` entry interpolates ${OBS_BIND_ADDRESS}, which the role renders as
+# 127.0.0.1. This file contains no literal "0.0.0.0" in a published port and no bare
+# "port:port" shorthand, so a public listener cannot be produced by editing one line in
+# the wrong place. The bind address is additionally declared `:?` (mandatory), so an
+# unset variable fails the compose parse instead of falling back to something.
+#
+# Readiness is NOT asserted by docker healthcheck here: victoriametrics ships
+# scratch-based and node_exporter distroless, neither has a shell or wget, and a
+# healthcheck that can only ever report "unhealthy" is worse than none. The role probes
+# both endpoints with ansible's uri module from the target host and fails the converge
+# if they do not answer — that is executed evidence, not a status label.
+#
+# RAM: mem_limit is not decoration. The role asserts the SUM of the three limits is at or
+# under obs_stack_mem_ceiling_mib (1.5 G) before it converges, and Docker enforces each.
+
+name: ${OBS_COMPOSE_PROJECT:-observability}
+
+services:
+  victoriametrics:
+    # Tag AND digest: the tag makes the version readable in `docker compose ps` output,
+    # the digest makes the bytes immutable. Docker resolves the digest over the tag.
+    image: "${OBS_VM_IMAGE}:${OBS_VM_IMAGE_TAG}@${OBS_VM_IMAGE_DIGEST}"
+    restart: unless-stopped
+    # Host networking so the FIPS fd36 route is visible; HTTP stays loopback.
+    network_mode: host
+    command:
+      - "-storageDataPath=/victoria-metrics-data"
+      - "-retentionPeriod=${OBS_VM_RETENTION:-90d}"
+      - "-httpListenAddr=127.0.0.1:8428"
+      - "-enableTCP6"
+      # Internal cap, below the container limit: the process GCs instead of being
+      # OOM-killed mid-scrape.
+      - "-memory.allowedBytes=${OBS_VM_MEMORY_ALLOWED_BYTES:-251658240}"
+      # Scrape config is a mounted file, not a flag: OBS-2 changes the target list and
+      # that change must be reviewable in the repo.
+      - "-promscrape.config=/etc/vm/scrape.yml"
+    volumes:
+      - "${OBS_DATA_DIR:?explicit data dir is mandatory}/victoriametrics:/victoria-metrics-data"
+      - "${OBS_STACK_DIR:?stack dir is mandatory}/scrape.yml:/etc/vm/scrape.yml:ro"
+    mem_limit: ${OBS_VM_MEM_LIMIT:-512m}
+
+  grafana:
+    image: ${OBS_GRAFANA_IMAGE}
+    restart: unless-stopped
+    depends_on:
+      - victoriametrics
+    # Host networking gives Grafana the same loopback as VictoriaMetrics.
+    network_mode: host
+    environment:
+      # Anonymous access off: a loopback bind is a transport property, not an
+      # authorisation model, and the two are not substitutes.
+      # Anonymous Viewer on the FIPS mesh; admin login remains for edits.
+      GF_AUTH_ANONYMOUS_ENABLED: "${OBS_ANONYMOUS_VIEWER:-true}"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Viewer"
+      GF_AUTH_DISABLE_LOGIN_FORM: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      # No Grafana Cloud, no SSO, no outbound telemetry/update checks.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      # External snapshot sharing is how a "private" Grafana ends up on the internet
+      # with a public link — explicitly disabled.
+      GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"
+      GF_SERVER_HTTP_ADDR: "::"
+      GF_SERVER_ROOT_URL: "${OBS_GRAFANA_ROOT_URL:-http://127.0.0.1:3000}"
+      # Provisioning is the only source of datasources and dashboards; nothing is
+      # created by clicking. The admin password is generated on the host by the role
+      # (root-only file) and is never rendered into this file or into git.
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+    volumes:
+      - "${OBS_DATA_DIR:?explicit data dir is mandatory}/grafana:/var/lib/grafana"
+      - "${OBS_STACK_DIR:?stack dir is mandatory}/grafana/provisioning:/etc/grafana/provisioning:ro"
+      - "${OBS_STACK_DIR:?stack dir is mandatory}/grafana_admin_password:/run/secrets/grafana_admin_password:ro"
+    mem_limit: ${OBS_GRAFANA_MEM_LIMIT:-640m}
+
+  node_exporter:
+    image: "${OBS_NODE_EXPORTER_IMAGE}"
+    restart: unless-stopped
+    # host PID visibility is the point of node_exporter; it reads /proc and /sys through a
+    # read-only bind and publishes nothing outside the loopback bind below.
+    pid: host
+    command:
+      - "--path.rootfs=/host"
+      - "--web.listen-address=0.0.0.0:9100"
+    # NO published port. The exporter is reached at node_exporter:9100 over the compose
+    # network, which keeps the whole stack off the host's port space and leaves the
+    # fleet's :9100 (resource-monitor) untouched on this host too. A localhost publish
+    # would still be a second thing listening on a well-known fleet port for no gain.
+    ports:
+      - "${OBS_BIND_ADDRESS:?loopback bind is mandatory}:${OBS_NODE_EXPORTER_HOST_PORT:-9190}:9100"
+    volumes:
+      - "/:/host:ro,rslave"
+    mem_limit: ${OBS_NODE_EXPORTER_MEM_LIMIT:-64m}

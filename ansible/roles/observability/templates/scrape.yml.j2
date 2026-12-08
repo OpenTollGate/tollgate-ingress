@@ -1,0 +1,5 @@
+# Rendered by the tollgate-ingress observability role from the site document.
+global:
+  scrape_interval: {{ obs_scrape_interval | default('30s') }}
+  scrape_timeout: {{ obs_scrape_timeout | default('10s') }}
+{{ obs_scrape_config | to_nice_yaml(indent=2, sort_keys=False) }}

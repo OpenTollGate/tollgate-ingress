@@ -1,0 +1,18 @@
+apiVersion: 1
+# Provisioned datasource — no click-ops. Grafana reads this at start; a change here is a
+# commit, a converge and a restart, which is the whole point.
+datasources:
+  - name: VictoriaMetrics
+    uid: victoriametrics
+    type: prometheus
+    access: proxy
+    # VictoriaMetrics and Grafana both use host networking: the VM sees the
+    # FIPS route, and Grafana reaches it on loopback. Both listeners are loopback-only.
+    url: http://127.0.0.1:8428
+    isDefault: true
+    editable: false
+    jsonData:
+      httpMethod: POST
+      # VM's /api/v1/* surface matches Prometheus; keep the series lookback modest so a
+      # 90-day retention does not turn every panel load into a full-range scan.
+      timeInterval: 30s

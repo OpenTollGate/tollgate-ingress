@@ -1,0 +1,6 @@
+# Managed by the tollgate-ingress observability role.
+# Source-scoped FIPS ingress for Grafana. The public interface is not opened
+# here; public read-only access is a Caddy edge in front of the stack.
+{% for source in obs_allowed_sources %}
+ip6 saddr {{ source }}/128 tcp dport 3000 ct state new accept
+{% endfor %}

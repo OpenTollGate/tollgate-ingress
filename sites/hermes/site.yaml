@@ -1,0 +1,152 @@
+# Hermes site: the dogfood deployment for the generic tollgate-ingress stack.
+#
+# This file is the only place our addresses, WAN port roles, DHCP servers and
+# public dashboard hostname live.  The roles, exporter and dashboard in this
+# repository are generic.
+apiVersion: tollgate/v1
+kind: Site
+metadata:
+  name: hermes
+  labels:
+    owner: c03rad0r
+    dogfood: "true"
+spec:
+  domain: orangesync.tech
+
+  nodes:
+    - name: mt6000
+      roles: [bond-client, router, dhcp-server]
+      addresses:
+        lan: 192.168.50.1
+        fips: "fd0c:5229:7458:c02b:3cb4:9213:3a11:25d0"
+      dhcp:
+        interface: br-lan
+        range: 100-249
+        reservations:
+          - name: cobrador
+            mac: "8c:16:45:0d:6f:c5"
+            ip: 192.168.50.200
+          - name: x280
+            mac: "6c:6e:07:50:cd:79"
+            ip: 192.168.50.10
+          - name: t14
+            mac: "d4:f3:2d:d2:18:74"
+            ip: 192.168.50.160
+          - name: t14-wired
+            mac: "c4:c6:e6:44:17:cd"
+            ip: 192.168.50.161
+
+    - name: nr7101
+      roles: [wan-gateway, dhcp-server]
+      addresses:
+        lan: 192.168.1.1
+      dhcp:
+        interface: lan
+        range: 251-251
+        reservations:
+          - name: mt6000-lan3
+            mac: "94:83:c4:d1:57:58"
+            ip: 192.168.1.251
+
+    - name: x280
+      roles: [bond-exporter]
+      addresses:
+        fips: "fd36:3c0f:d6f:8029:ea50:958b:672e:bb0"
+
+    - name: hermes-nvme
+      roles: [observability, ingress-control, ingress-agent]
+      addresses:
+        fips: "fdb8:d8ff:833c:6814:5865:55ac:3c98:afd9"
+        public: 23.182.128.219
+
+    - name: testserver2
+      roles: [edge-proxy]
+      addresses:
+        fips: "fdfd:c0e5:3717:6cb1:bb60:de97:987e:7149"
+        public: 23.182.128.51
+
+    - name: mptcp-hel1
+      roles: [bond-server]
+      addresses:
+        public: 167.235.218.44
+        ssh_port: 65222
+      ssh:
+        user: hermes-deploy
+
+  wan_legs:
+    - id: wan3
+      node: mt6000
+      device: lan3
+      kind: cellular
+      upstream: nr7101
+      proto: dhcp
+      routing:
+        table: 11
+        metric: 11
+      mptcp:
+        multipath: true
+        backup: true
+      cost:
+        model: metered
+        currency: msat
+        price_msat_per_byte: 0
+        paid: false
+
+    - id: wan4
+      node: mt6000
+      device: lan5
+      kind: wired
+      upstream: enterssid
+      proto: dhcp
+      mptcp:
+        multipath: true
+        backup: false
+      cost:
+        model: free
+
+    - id: wwan5
+      node: mt6000
+      device: phy1-sta0
+      kind: wifi
+      upstream: stargate
+      proto: dhcp
+      mptcp:
+        multipath: true
+        backup: false
+      cost:
+        model: free
+
+  bonds:
+    - client: mt6000
+      server: mptcp-hel1
+      tunnel: tun0
+
+  observability:
+    host: hermes-nvme
+    # Temporary HTTP edge while Let's Encrypt rate limits reset; see
+    # tls_pending_until.  Switch access to public-tls afterwards.
+    access: public-http
+    public_hostname: bond.orangesync.tech
+    edge_host: testserver2
+    edge_upstream: 127.0.0.1:13000
+    anonymous_viewer: true
+    public_admin: false
+    retention: 90d
+    scrape_source: "fdb8:d8ff:833c:6814:5865:55ac:3c98:afd9"
+    allowed_sources:
+      - "fd79:f451:67b1:8084:2b2a:5b1e:9110:26d0"
+    mt6000_exporter_port: 9101
+    vps_exporter_tunnel_port: 19100
+    node_exporter_port: 9190
+    tls_pending_until: "2026-12-08T23:30:59Z"
+
+  ingress:
+    control_plane: hermes-nvme
+    agent: hermes-nvme
+    services:
+      - id: mt6000-bond
+        type: bonding
+        priced: true
+        quote:
+          currency: msat
+          price_msat_per_byte: 0

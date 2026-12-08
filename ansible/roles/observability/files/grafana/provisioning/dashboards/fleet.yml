@@ -1,0 +1,16 @@
+apiVersion: 1
+# Dashboard provider. Grafana's own dashboard DB is NOT the source of truth: everything
+# under dashboards/ is rendered from the repo. OBS-3 adds the four real dashboards here;
+# OBS-1 ships the directory so the provider is exercised from the first converge rather
+# than becoming unverified machinery that only runs when someone remembers it.
+providers:
+  - name: fleet
+    orgId: 1
+    folder: Fleet
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/json
+      foldersFromFilesStructure: false

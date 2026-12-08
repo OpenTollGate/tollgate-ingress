@@ -3,3 +3,4 @@ secrets.yml
 *.vault
 __pycache__/
 .pytest_cache/
+build/
