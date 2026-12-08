@@ -1,0 +1,9 @@
+---
+# Test-only Cashu mint. Not for production.
+cashu_fake_mint_repo: "https://github.com/felixfelix-bot/fips-exit-gate.git"
+cashu_fake_mint_ref: "6664580121f5e4e5000721cc9f45889a29775ef0"
+cashu_fake_mint_dir: "/opt/tollgate/fips-exit-gate"
+cashu_fake_mint_image: "tollgate/fake-cashu-mint:6664580"
+cashu_fake_mint_container: "fake-cashu-mint"
+cashu_fake_mint_port: 3338
+cashu_fake_mint_wallet_path: "/usr/local/bin/cashu-fake-wallet"

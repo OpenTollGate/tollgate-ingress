@@ -1,0 +1,8 @@
+all:
+  children:
+    cashu_hosts:
+      hosts:
+        hermes-nvme:
+          ansible_host: hermes-nvme
+          ansible_user: debian
+          ansible_python_interpreter: /usr/bin/python3
