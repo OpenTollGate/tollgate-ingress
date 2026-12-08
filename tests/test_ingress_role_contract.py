@@ -14,7 +14,9 @@ def test_role_files_exist():
     for rel in (
         "defaults/main.yml",
         "tasks/main.yml",
+        "files/ingress_exporter.py",
         "templates/tollgate-ingress-api.service.j2",
+        "templates/tollgate-ingress-exporter.service.j2",
     ):
         assert (ROLE / rel).is_file(), rel
     assert (
@@ -36,6 +38,8 @@ def test_tasks_clone_and_initialise_the_database():
     assert "tollgate-ingress --db {{ ingress_db }} init" in tasks
     assert "uvicorn" not in tasks  # the unit runs uvicorn, not an ad-hoc task
     assert "ingress_api_port" in tasks
+    assert "ingress_exporter.py" in tasks
+    assert "ingress_exporter_port" in tasks
 
 
 def test_site_renders_the_ingress_control_vars():
@@ -49,5 +53,6 @@ def test_site_renders_the_ingress_control_vars():
     assert group_vars["ingress_api_host"] == "127.0.0.1"
     assert group_vars["ingress_api_port"] == 8100
     assert group_vars["ingress_version"] == "main"
+    assert group_vars["ingress_exporter_port"] == 9102
     inventory = files["inventory"].read_text()
     assert "[ingress_control]" in inventory

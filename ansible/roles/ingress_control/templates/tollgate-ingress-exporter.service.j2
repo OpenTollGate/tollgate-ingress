@@ -1,0 +1,15 @@
+[Unit]
+Description=TollGate ingress SQLite metrics exporter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Environment=TOLLGATE_INGRESS_DB={{ ingress_db }}
+Environment=INGRESS_EXPORTER_BIND={{ ingress_exporter_bind }}
+Environment=INGRESS_EXPORTER_PORT={{ ingress_exporter_port }}
+ExecStart={{ ingress_venv }}/bin/python {{ ingress_base_dir }}/ingress_exporter.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

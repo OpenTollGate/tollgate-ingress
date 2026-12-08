@@ -164,6 +164,8 @@ spec:
     agent: hermes-nvme
     api_host: 127.0.0.1
     api_port: 8100
+    exporter_bind: 127.0.0.1
+    exporter_port: 9102
     version: main
     services:
       - id: mt6000-bond
