@@ -157,6 +157,9 @@ class CloudflareDns(DnsProvider):
             "name": record.name,
             "content": record.value,
             "ttl": record.ttl,
+            # Public dashboards are served by Caddy with its own certificate;
+            # an orange-cloud proxy would hide the origin and change TLS.
+            "proxied": False,
         }
         existing = self._find(record.name, record.type)
         if existing:

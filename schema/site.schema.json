@@ -147,6 +147,8 @@
         "host": { "type": "string" },
         "access": { "enum": ["public-http", "public-tls", "fips", "ssh-tunnel", "wireguard"] },
         "public_hostname": { "type": "string" },
+        "dns_target": { "type": "string" },
+        "dns_ttl": { "type": "integer", "minimum": 1 },
         "edge_host": { "type": "string" },
         "edge_upstream": { "type": "string" },
         "anonymous_viewer": { "type": "boolean" },

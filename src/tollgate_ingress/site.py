@@ -254,6 +254,8 @@ def validate_site(data: dict[str, Any]) -> None:
                 "host",
                 "access",
                 "public_hostname",
+                "dns_target",
+                "dns_ttl",
                 "edge_host",
                 "edge_upstream",
                 "anonymous_viewer",
@@ -289,6 +291,12 @@ def validate_site(data: dict[str, Any]) -> None:
         for key in ("anonymous_viewer", "public_admin"):
             if key in obs and not isinstance(obs[key], bool):
                 raise SiteError(f"spec.observability.{key} must be a boolean")
+        if "dns_target" in obs:
+            _ip(obs["dns_target"], "spec.observability.dns_target")
+        if "dns_ttl" in obs:
+            ttl = obs["dns_ttl"]
+            if not isinstance(ttl, int) or ttl < 1:
+                raise SiteError("spec.observability.dns_ttl must be >= 1")
         if "allowed_sources" in obs:
             if not isinstance(obs["allowed_sources"], list):
                 raise SiteError("spec.observability.allowed_sources must be a list")

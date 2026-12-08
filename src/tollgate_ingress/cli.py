@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sqlite3
 import sys
 from dataclasses import asdict
@@ -39,6 +40,7 @@ from .commerce import (
 from .apply import DataPlaneError, NftablesApplier
 from .dataplane import make_forward_plan, render_forward
 from .dns import DnsReconciler, JsonFileDns
+from .dns_http import CloudflareDns
 from .fips import FipsRouteApplier
 from .groups import GROUP_TIERS, VIP_KINDS, GroupSelector
 from .health import EndpointSelector, HttpProbe
@@ -46,6 +48,8 @@ from .mcp import serve as mcp_serve
 from .profiles import WireGuardPeer, render_fips_forward, render_wireguard_peer
 from .wireguard import WireGuardApplier
 from .models import (
+    DnsRecord,
+    DnsRecordType,
     Endpoint,
     LeaseState,
     MeterDirection,
@@ -336,6 +340,13 @@ def build_parser() -> argparse.ArgumentParser:
     site_render.add_argument("--site", required=True)
     site_render.add_argument("--out", required=True)
 
+    site_dns = commands.add_parser(
+        "site-dns", help="upsert the public dashboard A record in Cloudflare"
+    )
+    site_dns.add_argument("--site", required=True)
+    site_dns.add_argument("--target", default="")
+    site_dns.add_argument("--dry-run", action="store_true")
+
     return parser
 
 
@@ -343,7 +354,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     # The site commands are pure file operations; they must not create a DB.
-    if args.command in {"site-validate", "site-render"}:
+    if args.command in {"site-validate", "site-render", "site-dns"}:
         from .site import SiteError, load_site, render_site
 
         try:
@@ -357,6 +368,8 @@ def main(argv: list[str] | None = None) -> int:
                     }
                 )
                 return 0
+            if args.command == "site-dns":
+                return _site_dns(site, args)
             files = render_site(site, args.out)
         except SiteError as exc:
             print(f"site error: {exc}", file=sys.stderr)
@@ -831,6 +844,63 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         store.close()
 
+
+
+
+def _site_dns(site: dict, args) -> int:
+    """Upsert the public dashboard A record.  Fails closed without a token."""
+
+    obs = site["spec"].get("observability", {})
+    hostname = obs.get("public_hostname", "")
+    if not hostname:
+        print("site error: observability.public_hostname is required", file=sys.stderr)
+        return 2
+    target = args.target or obs.get("dns_target", "")
+    if not target:
+        for node in site["spec"]["nodes"]:
+            if "observability" in node.get("roles", []):
+                target = node.get("addresses", {}).get("public", "")
+                break
+    if not target:
+        print("site error: no dns_target and no observability public address", file=sys.stderr)
+        return 2
+
+    zone = site["spec"].get("domain") or hostname.split(".", 1)[1]
+    record = DnsRecord(
+        zone=zone,
+        name=hostname,
+        type=DnsRecordType.A,
+        value=target,
+        ttl=int(obs.get("dns_ttl", 60)),
+    )
+    result = {
+        "hostname": hostname,
+        "type": "A",
+        "value": target,
+        "ttl": record.ttl,
+        "proxied": False,
+        "zone": zone,
+    }
+    if args.dry_run:
+        _json({**result, "dry_run": True})
+        return 0
+
+    token = os.environ.get("CLOUDFLARE_API_TOKEN", "")
+    zone_id = os.environ.get("CLOUDFLARE_ZONE_ID", "")
+    if not token:
+        print(
+            "site error: CLOUDFLARE_API_TOKEN is not set; export the token used "
+            "by tollgate-infrastructure-kit and retry",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        CloudflareDns(token, zone, zone_id=zone_id or None).ensure_record(record)
+    except Exception as exc:  # noqa: BLE001 - surface the provider error
+        print(f"site error: Cloudflare upsert failed: {exc}", file=sys.stderr)
+        return 2
+    _json({**result, "applied": True})
+    return 0
 
 if __name__ == "__main__":
     raise SystemExit(main())
