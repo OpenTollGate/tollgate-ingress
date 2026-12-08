@@ -151,6 +151,58 @@ def test_endpoint_flow(client: TestClient) -> None:
     assert client.get("/v1/services/s1/endpoints/select").status_code == 404
 
 
+def test_bulk_commit(client: TestClient) -> None:
+    first_quote = _seed(client)
+    assert client.post(
+        "/v1/services",
+        json={
+            "id": "s2",
+            "provider_id": "p1",
+            "type": "ingress",
+            "protocol": "tcp",
+            "public_ip": "203.0.113.11",
+            "port_start": 10000,
+            "port_end": 10000,
+            "target": "fd00::2:8080",
+        },
+    ).status_code == 201
+    second_quote = client.post(
+        "/v1/quotes",
+        json={"service_id": "s2", "price_msat": 2000, "ttl_seconds": 300},
+    ).json()["id"]
+
+    response = client.post(
+        "/v1/commits/bulk",
+        json={
+            "payer_id": "npub1test",
+            "idempotency_key": "bulk-1",
+            "requests": [
+                {"quote_id": first_quote},
+                {"quote_id": second_quote},
+            ],
+        },
+    )
+    assert response.status_code == 201
+    leases = response.json()["leases"]
+    assert len(leases) == 2
+    assert {lease["service_id"] for lease in leases} == {"s1", "s2"}
+
+    replay = client.post(
+        "/v1/commits/bulk",
+        json={
+            "payer_id": "npub1test",
+            "idempotency_key": "bulk-1",
+            "requests": [
+                {"quote_id": first_quote},
+                {"quote_id": second_quote},
+            ],
+        },
+    )
+    assert [lease["id"] for lease in replay.json()["leases"]] == [
+        lease["id"] for lease in leases
+    ]
+
+
 def test_api_errors(client: TestClient) -> None:
     assert client.get("/v1/quotes/missing").status_code == 404
     quote_id = _seed(client)

@@ -8,6 +8,7 @@ entitlement and the HTTP/MCP API are the next slices.
 from .allocator import Conflict, LeaseAllocator, LeaseError, NoPortAvailable, NotFound
 from .commerce import (
     CommitManager,
+    CommitRequest,
     CommerceError,
     MeterStore,
     QuoteExpired,
@@ -45,6 +46,7 @@ __all__ = [
     "CloudflareDns",
     "Commit",
     "CommitManager",
+    "CommitRequest",
     "CommerceError",
     "Conflict",
     "DeSecDns",

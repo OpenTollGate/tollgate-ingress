@@ -6,6 +6,7 @@ import pytest
 
 from tollgate_ingress import (
     CommitManager,
+    CommitRequest,
     Conflict,
     LeaseAllocator,
     LeaseState,
@@ -126,6 +127,95 @@ def test_receipt_sums_directions_and_rate(store) -> None:
     assert receipt.bytes_out == 20
     assert receipt.msat == 1000 + 2 * 30
     assert receipt.provider_id == "p1"
+
+
+def add_second_service(store) -> None:
+    store.add_service(
+        Service(
+            id="s2",
+            provider_id="p1",
+            type=ServiceType.INGRESS,
+            protocol=Protocol.TCP,
+            public_ip="203.0.113.11",
+            port_start=10000,
+            port_end=10005,
+            target="fd00::2:8080",
+        )
+    )
+
+
+def test_multi_leg_commit_allocates_all(store) -> None:
+    add_second_service(store)
+    first = QuoteManager(store).create("s1", 1000, rate_msat_per_byte=1)
+    second = QuoteManager(store).create("s2", 2000, rate_msat_per_byte=2)
+
+    commit, leases = CommitManager(store).commit_many(
+        "payer",
+        "multi-1",
+        [CommitRequest(first.id), CommitRequest(second.id)],
+    )
+
+    assert [lease.service_id for lease in leases] == ["s1", "s2"]
+    assert store.get_quote(first.id).state is QuoteState.COMMITTED
+    assert store.get_quote(second.id).state is QuoteState.COMMITTED
+    assert {quote.id for quote in store.list_commit_quotes(commit.id)} == {
+        first.id,
+        second.id,
+    }
+    assert store.get_quote_for_lease(commit.id, leases[1].id).id == second.id
+
+
+def test_multi_leg_rolls_back_on_conflict(store) -> None:
+    add_second_service(store)
+    LeaseAllocator(store).allocate("s2", "holder", port=10000)
+    first = QuoteManager(store).create("s1", 1000)
+    second = QuoteManager(store).create("s2", 2000)
+
+    with pytest.raises(Conflict):
+        CommitManager(store).commit_many(
+            "payer",
+            "multi-2",
+            [CommitRequest(first.id), CommitRequest(second.id, port=10000)],
+        )
+
+    assert store.get_quote(first.id).state is QuoteState.OPEN
+    assert store.get_quote(second.id).state is QuoteState.OPEN
+    assert store.list_commits() == []
+    assert [lease for lease in store.list_leases() if lease.service_id == "s1"] == []
+
+
+def test_multi_leg_is_idempotent(store) -> None:
+    add_second_service(store)
+    first = QuoteManager(store).create("s1", 1000)
+    second = QuoteManager(store).create("s2", 2000)
+    manager = CommitManager(store)
+
+    commit, leases = manager.commit_many(
+        "payer",
+        "multi-3",
+        [CommitRequest(first.id), CommitRequest(second.id)],
+    )
+    replay, replay_leases = manager.commit_many(
+        "payer",
+        "multi-3",
+        [CommitRequest(first.id), CommitRequest(second.id)],
+    )
+    assert replay.id == commit.id
+    assert [lease.id for lease in replay_leases] == [lease.id for lease in leases]
+
+
+def test_multi_leg_receipt_uses_matching_quote(store) -> None:
+    add_second_service(store)
+    first = QuoteManager(store).create("s1", 1000)
+    second = QuoteManager(store).create("s2", 2000, rate_msat_per_byte=2)
+    commit, leases = CommitManager(store).commit_many(
+        "payer",
+        "multi-4",
+        [CommitRequest(first.id), CommitRequest(second.id)],
+    )
+    MeterStore(store).record(leases[1].id, "egress", 10)
+    receipt = ReceiptManager(store).create(commit.id, leases[1].id)
+    assert receipt.msat == 2000 + 2 * 10
 
 
 def test_receipt_rejects_a_foreign_lease(store) -> None:

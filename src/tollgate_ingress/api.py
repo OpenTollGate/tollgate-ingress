@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 from .allocator import Conflict, LeaseAllocator, LeaseError, NoPortAvailable, NotFound
 from .commerce import (
     CommitManager,
+    CommitRequest,
     CommerceError,
     MeterStore,
     QuoteExpired,
@@ -103,6 +104,27 @@ class CommitIn(BaseModel):
     dns_name: str = ""
     dedicated_ip: bool = False
     ptr_name: str = ""
+
+
+class CommitRequestIn(BaseModel):
+    quote_id: str
+    public_ip: str | None = None
+    protocol: Protocol | None = None
+    port: int | None = None
+    port_start: int | None = None
+    port_end: int | None = None
+    target: str | None = None
+    ttl_seconds: int | None = None
+    quota_bytes: int = 0
+    dns_name: str = ""
+    dedicated_ip: bool = False
+    ptr_name: str = ""
+
+
+class CommitManyIn(BaseModel):
+    payer_id: str
+    idempotency_key: str
+    requests: list[CommitRequestIn]
 
 
 class LeaseIn(BaseModel):
@@ -260,6 +282,19 @@ def create_app(
     @app.post("/v1/commits", status_code=201)
     def commit(body: CommitIn) -> dict[str, Any]:
         created, leases = CommitManager(store).commit(**body.model_dump())
+        return {
+            "commit": _out(created),
+            "leases": [_out(lease) for lease in leases],
+        }
+
+    @app.post("/v1/commits/bulk", status_code=201)
+    def commit_bulk(body: CommitManyIn) -> dict[str, Any]:
+        requests = [
+            CommitRequest(**request.model_dump()) for request in body.requests
+        ]
+        created, leases = CommitManager(store).commit_many(
+            body.payer_id, body.idempotency_key, requests
+        )
         return {
             "commit": _out(created),
             "leases": [_out(lease) for lease in leases],
