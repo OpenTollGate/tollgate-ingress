@@ -22,6 +22,11 @@ _WG_KEY_RE = re.compile(r"^[A-Za-z0-9+/]{43}=$")
 _FIPS_NET = ipaddress.ip_network("fd00::/8")
 
 
+def validate_wireguard_key(key: str) -> None:
+    if not key or not _WG_KEY_RE.fullmatch(key):
+        raise ValueError("public_key must be a base64 WireGuard key")
+
+
 @dataclass
 class WireGuardPeer:
     public_key: str
@@ -30,8 +35,7 @@ class WireGuardPeer:
     persistent_keepalive: int = 0
 
     def validate(self) -> None:
-        if not self.public_key or not _WG_KEY_RE.fullmatch(self.public_key):
-            raise ValueError("public_key must be a base64 WireGuard key")
+        validate_wireguard_key(self.public_key)
         address = ipaddress.ip_address(self.target_ip)
         if self.persistent_keepalive < 0 or self.persistent_keepalive > 65535:
             raise ValueError("persistent_keepalive must be 0..65535")
