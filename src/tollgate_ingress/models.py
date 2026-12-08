@@ -228,6 +228,7 @@ class Meter:
     lease_id: str
     direction: MeterDirection
     bytes: int = 0
+    packets: int = 0
     connections: int = 0
     updated_at: datetime = field(default_factory=utcnow)
 

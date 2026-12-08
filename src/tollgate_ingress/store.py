@@ -176,6 +176,7 @@ CREATE TABLE IF NOT EXISTS meters (
     lease_id TEXT NOT NULL REFERENCES leases(id),
     direction TEXT NOT NULL,
     bytes INTEGER NOT NULL DEFAULT 0,
+    packets INTEGER NOT NULL DEFAULT 0,
     connections INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL,
     PRIMARY KEY (lease_id, direction)
@@ -253,6 +254,14 @@ class Store:
         if "quote_id" not in columns:
             self.conn.execute(
                 "ALTER TABLE commit_leases ADD COLUMN quote_id TEXT NOT NULL DEFAULT ''"
+            )
+        meter_columns = {
+            row["name"]
+            for row in self.conn.execute("PRAGMA table_info(meters)")
+        }
+        if "packets" not in meter_columns:
+            self.conn.execute(
+                "ALTER TABLE meters ADD COLUMN packets INTEGER NOT NULL DEFAULT 0"
             )
 
     @contextmanager
@@ -827,10 +836,11 @@ class Store:
         self.conn.execute(
             """
             INSERT INTO meters
-                (lease_id, direction, bytes, connections, updated_at)
-            VALUES (?, ?, ?, ?, ?)
+                (lease_id, direction, bytes, packets, connections, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT(lease_id, direction) DO UPDATE SET
                 bytes = meters.bytes + excluded.bytes,
+                packets = meters.packets + excluded.packets,
                 connections = meters.connections + excluded.connections,
                 updated_at = excluded.updated_at
             """,
@@ -838,6 +848,7 @@ class Store:
                 meter.lease_id,
                 meter.direction.value,
                 meter.bytes,
+                meter.packets,
                 meter.connections,
                 to_iso(meter.updated_at),
             ),
@@ -1189,6 +1200,7 @@ class Store:
             lease_id=row["lease_id"],
             direction=MeterDirection(row["direction"]),
             bytes=row["bytes"],
+            packets=row["packets"],
             connections=row["connections"],
             updated_at=from_iso(row["updated_at"]),
         )

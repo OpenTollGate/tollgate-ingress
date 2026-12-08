@@ -25,6 +25,7 @@ from .agent import (
     SyntheticProbe,
 )
 from .allocator import Conflict, LeaseAllocator, NotFound
+from .counters import CounterReader
 from .commerce import (
     CommitManager,
     CommerceError,
@@ -252,6 +253,12 @@ def build_parser() -> argparse.ArgumentParser:
     apply.add_argument("--path", default="/etc/nftables.d/tollgate-ingress.nft")
     apply.add_argument("--apply", action="store_true",
                        help="run nft -f after validation")
+
+    counters = commands.add_parser("counter-sync", help="read nft counters into the meter")
+    counters.add_argument("--table", default="tollgate_ingress")
+    counters.add_argument("--file")
+    counters.add_argument("--record", action="store_true",
+                          help="write the counters into the meter")
 
     wg = commands.add_parser("wireguard-peer-render", help="render a WireGuard peer")
     wg.add_argument("--lease", required=True)
@@ -603,6 +610,23 @@ def main(argv: list[str] | None = None) -> int:
                 else applier.prepare([plan])
             )
             _json({"result": result.as_dict()})
+            return 0
+
+        if args.command == "counter-sync":
+            reader = CounterReader()
+            counters = (
+                reader.read_file(args.file)
+                if args.file
+                else reader.read_command(args.table)
+            )
+            result = {
+                "counters": [asdict(counter) for counter in counters],
+                "recorded": 0,
+                "errors": [],
+            }
+            if args.record:
+                result.update(reader.record(store, counters))
+            _json(result)
             return 0
 
         if args.command == "wireguard-peer-render":

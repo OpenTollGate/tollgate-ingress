@@ -264,20 +264,24 @@ class MeterStore:
         direction: MeterDirection | str,
         byte_count: int,
         *,
+        packets: int = 0,
         connections: int = 0,
         now: datetime | None = None,
     ) -> Meter:
         lease = self.store.get_lease(lease_id)
         if lease is None:
             raise NotFound(f"lease not found: {lease_id}")
-        if byte_count < 0 or connections < 0:
-            raise ValueError("byte_count and connections must be zero or positive")
+        if byte_count < 0 or packets < 0 or connections < 0:
+            raise ValueError(
+                "byte_count, packets and connections must be zero or positive"
+            )
 
         when = now or utcnow()
         meter = Meter(
             lease_id=lease_id,
             direction=MeterDirection(direction),
             bytes=byte_count,
+            packets=packets,
             connections=connections,
             updated_at=when,
         )

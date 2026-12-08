@@ -58,6 +58,31 @@ tollgate-ingress --db ingress.db forward-apply \
 file. That is a short gap; schedule it in a maintenance window for busy hosts.
 `remove()` deletes the table and the file.
 
+## Counters
+
+Rendered rules carry `counter` and `comment "lease <id>"`. Read them with:
+
+```sh
+nft -j list table inet tollgate_ingress
+```
+
+`CounterReader` sums bytes/packets per lease and records them as ingress meter
+usage:
+
+```sh
+# dry run: print the counters
+tollgate-ingress --db ingress.db counter-sync --table tollgate_ingress
+
+# record into the meter
+tollgate-ingress --db ingress.db counter-sync --table tollgate_ingress --record
+
+# offline import from a saved nft JSON file
+tollgate-ingress --db ingress.db counter-sync --file nft.json --record
+```
+
+A counter whose lease no longer exists is reported in `errors` and skipped.
+The DNAT counter measures the public→target direction (ingress).
+
 ## API
 
 `GET /v1/leases/{id}/forward?target=10.0.0.2&target_port=8080` returns the same
