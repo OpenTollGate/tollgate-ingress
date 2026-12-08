@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the TollGate ingress synthetic probe every minute
+
+[Timer]
+OnBootSec=60s
+OnUnitActiveSec=60s
+Unit=tollgate-ingress-probe.service
+
+[Install]
+WantedBy=timers.target

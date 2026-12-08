@@ -1,0 +1,9 @@
+[Unit]
+Description=TollGate ingress synthetic probe
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/tollgate-ingress/probe.env
+ExecStart=/usr/local/sbin/tollgate-ingress-probe.sh
