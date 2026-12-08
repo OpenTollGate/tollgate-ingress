@@ -76,8 +76,7 @@ class ForwardPlan:
         return f' comment "lease {safe}"'
 
 
-def render_nftables(plan: ForwardPlan) -> str:
-    plan.validate()
+def _rule_lines(plan: ForwardPlan) -> list[str]:
     protocols = ("tcp", "udp") if plan.protocol == "any" else (plan.protocol,)
     source_ports = (
         str(plan.port_start)
@@ -90,34 +89,58 @@ def render_nftables(plan: ForwardPlan) -> str:
         else f"{plan.target_port}-{plan.target_port_end}"
     )
     family = "ip" if ipaddress.ip_address(plan.public_ip).version == 4 else "ip6"
-    target = (
-        plan.target_ip
-        if family == "ip"
-        else f"[{plan.target_ip}]"
-    )
+    target = plan.target_ip if family == "ip" else f"[{plan.target_ip}]"
+    return [
+        f"\t\t{family} daddr {plan.public_ip} {protocol} dport {source_ports} "
+        f"counter dnat to {target}:{target_ports}"
+        f"{plan.comment()}"
+        for protocol in protocols
+    ]
+
+
+def render_nftables(plan: ForwardPlan) -> str:
+    plan.validate()
     lines = [
         f"table inet {plan.table} {{",
         "\tchain prerouting {",
         "\t\ttype nat hook prerouting priority dstnat; policy accept;",
+        *_rule_lines(plan),
+        "\t}",
+        "}",
     ]
-    for protocol in protocols:
-        lines.append(
-            f"\t\t{family} daddr {plan.public_ip} {protocol} dport {source_ports} "
-            f"counter dnat to {target}:{target_ports}"
-            f"{plan.comment()}"
-        )
+    return "\n".join(lines) + "\n"
+
+
+def render_table(
+    plans: list[ForwardPlan],
+    *,
+    table: str | None = None,
+) -> str:
+    if not plans:
+        raise ValueError("at least one forward plan is required")
+    table_name = table or plans[0].table
+    if not _TABLE_RE.fullmatch(table_name):
+        raise ValueError("table must be alphanumeric/underscore")
+    lines = [
+        f"table inet {table_name} {{",
+        "\tchain prerouting {",
+        "\t\ttype nat hook prerouting priority dstnat; policy accept;",
+    ]
+    for plan in plans:
+        plan.validate()
+        lines.extend(_rule_lines(plan))
     lines.extend(["\t}", "}"])
     return "\n".join(lines) + "\n"
 
 
-def render_forward(
+def make_forward_plan(
     lease: Lease,
     target_ip: str,
     *,
     target_port: int | None = None,
     target_port_end: int | None = None,
     table: str = "tollgate_ingress",
-) -> str:
+) -> ForwardPlan:
     start = target_port if target_port is not None else lease.port_start
     span = lease.port_end - lease.port_start
     end = (
@@ -136,4 +159,24 @@ def render_forward(
         lease_id=lease.id,
         table=table,
     )
-    return render_nftables(plan)
+    plan.validate()
+    return plan
+
+
+def render_forward(
+    lease: Lease,
+    target_ip: str,
+    *,
+    target_port: int | None = None,
+    target_port_end: int | None = None,
+    table: str = "tollgate_ingress",
+) -> str:
+    return render_nftables(
+        make_forward_plan(
+            lease,
+            target_ip,
+            target_port=target_port,
+            target_port_end=target_port_end,
+            table=table,
+        )
+    )
