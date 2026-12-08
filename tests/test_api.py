@@ -315,6 +315,27 @@ def test_group_api(client: TestClient) -> None:
     assert split.json() == {"p1": receipt["msat"]}
 
 
+def test_tunnel_api(client: TestClient) -> None:
+    _seed(client)
+    created = client.post(
+        "/v1/tunnels",
+        json={
+            "id": "t1",
+            "service_id": "s1",
+            "ingress_id": "ing-a",
+            "kind": "command",
+            "endpoint": "ing-a.example",
+            "priority": 100,
+            "health": "up",
+        },
+    )
+    assert created.status_code == 201
+    assert created.json()["desired"] is True
+    listed = client.get("/v1/services/s1/tunnels")
+    assert listed.status_code == 200
+    assert [tunnel["id"] for tunnel in listed.json()] == ["t1"]
+
+
 def test_api_errors(client: TestClient) -> None:
     assert client.get("/v1/quotes/missing").status_code == 404
     quote_id = _seed(client)

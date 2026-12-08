@@ -31,6 +31,7 @@ from .models import (
     Receipt,
     Service,
     ServiceType,
+    Tunnel,
     Vip,
     from_iso,
     to_iso,
@@ -93,6 +94,23 @@ CREATE TABLE IF NOT EXISTS endpoints (
     priority INTEGER NOT NULL DEFAULT 100,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS tunnels (
+    id TEXT PRIMARY KEY,
+    service_id TEXT NOT NULL REFERENCES services(id),
+    ingress_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    endpoint TEXT NOT NULL,
+    health TEXT NOT NULL DEFAULT 'unknown',
+    priority INTEGER NOT NULL DEFAULT 100,
+    desired INTEGER NOT NULL DEFAULT 1,
+    start_command TEXT NOT NULL DEFAULT '',
+    stop_command TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_tunnels_service ON tunnels(service_id);
 
 CREATE TABLE IF NOT EXISTS leases (
     id TEXT PRIMARY KEY,
@@ -437,6 +455,65 @@ class Store:
             "UPDATE endpoints SET health = ? WHERE id = ?", (health, endpoint_id)
         )
         return self.get_endpoint(endpoint_id)
+
+    # --- tunnels -----------------------------------------------------------
+
+    def add_tunnel(self, tunnel: Tunnel) -> Tunnel:
+        self.conn.execute(
+            """
+            INSERT INTO tunnels
+                (id, service_id, ingress_id, kind, endpoint, health, priority,
+                 desired, start_command, stop_command, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                tunnel.id,
+                tunnel.service_id,
+                tunnel.ingress_id,
+                tunnel.kind,
+                tunnel.endpoint,
+                tunnel.health,
+                tunnel.priority,
+                int(tunnel.desired),
+                tunnel.start_command,
+                tunnel.stop_command,
+                to_iso(tunnel.created_at),
+                to_iso(tunnel.updated_at),
+            ),
+        )
+        return tunnel
+
+    def get_tunnel(self, tunnel_id: str) -> Tunnel | None:
+        row = self.conn.execute(
+            "SELECT * FROM tunnels WHERE id = ?", (tunnel_id,)
+        ).fetchone()
+        return self._tunnel(row) if row else None
+
+    def list_tunnels(self, service_id: str | None = None) -> list[Tunnel]:
+        if service_id:
+            rows = self.conn.execute(
+                "SELECT * FROM tunnels WHERE service_id = ? ORDER BY priority DESC, id",
+                (service_id,),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT * FROM tunnels ORDER BY service_id, priority DESC, id"
+            ).fetchall()
+        return [self._tunnel(row) for row in rows]
+
+    def set_tunnel_health(self, tunnel_id: str, health: str) -> Tunnel | None:
+        self.conn.execute(
+            "UPDATE tunnels SET health = ?, updated_at = ? WHERE id = ?",
+            (health, to_iso(utcnow()), tunnel_id),
+        )
+        return self.get_tunnel(tunnel_id)
+
+    def set_tunnel_desired(self, tunnel_id: str, desired: bool) -> Tunnel | None:
+        self.conn.execute(
+            "UPDATE tunnels SET desired = ?, updated_at = ? WHERE id = ?",
+            (int(desired), to_iso(utcnow()), tunnel_id),
+        )
+        return self.get_tunnel(tunnel_id)
 
     # --- leases ------------------------------------------------------------
 
@@ -947,6 +1024,7 @@ class Store:
             "vips",
             "services",
             "endpoints",
+            "tunnels",
             "leases",
             "quotes",
             "commits",
@@ -1024,6 +1102,23 @@ class Store:
             health=row["health"],
             priority=row["priority"],
             created_at=from_iso(row["created_at"]),
+        )
+
+    @staticmethod
+    def _tunnel(row: sqlite3.Row) -> Tunnel:
+        return Tunnel(
+            id=row["id"],
+            service_id=row["service_id"],
+            ingress_id=row["ingress_id"],
+            kind=row["kind"],
+            endpoint=row["endpoint"],
+            health=row["health"],
+            priority=row["priority"],
+            desired=bool(row["desired"]),
+            start_command=row["start_command"],
+            stop_command=row["stop_command"],
+            created_at=from_iso(row["created_at"]),
+            updated_at=from_iso(row["updated_at"]),
         )
 
     @staticmethod

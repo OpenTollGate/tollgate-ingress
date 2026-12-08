@@ -142,6 +142,24 @@ class Endpoint:
 
 
 @dataclass
+class Tunnel:
+    """One ingress tunnel from the home service to an ingress point."""
+
+    id: str
+    service_id: str
+    ingress_id: str
+    kind: str
+    endpoint: str
+    health: str = "unknown"
+    priority: int = 100
+    desired: bool = True
+    start_command: str = ""
+    stop_command: str = ""
+    created_at: datetime = field(default_factory=utcnow)
+    updated_at: datetime = field(default_factory=utcnow)
+
+
+@dataclass
 class Lease:
     """A public port or range leased to one payer and one target."""
 

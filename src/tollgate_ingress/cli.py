@@ -18,6 +18,12 @@ from dataclasses import asdict
 from datetime import datetime
 from enum import Enum
 
+from .agent import (
+    CommandTunnelDriver,
+    IngressAgent,
+    MemoryTunnelDriver,
+    SyntheticProbe,
+)
 from .allocator import Conflict, LeaseAllocator, NotFound
 from .commerce import (
     CommitManager,
@@ -39,6 +45,7 @@ from .models import (
     QuoteState,
     Service,
     ServiceType,
+    Tunnel,
     Vip,
     to_iso,
 )
@@ -198,6 +205,31 @@ def build_parser() -> argparse.ArgumentParser:
 
     split = commands.add_parser("group-settlement", help="split receipts by provider")
     split.add_argument("--group", required=True)
+
+    tunnel = commands.add_parser("tunnel-add", help="add an ingress tunnel")
+    tunnel.add_argument("--id", required=True)
+    tunnel.add_argument("--service", required=True)
+    tunnel.add_argument("--ingress", required=True)
+    tunnel.add_argument("--kind", default="command")
+    tunnel.add_argument("--endpoint", required=True)
+    tunnel.add_argument("--priority", type=int, default=100)
+    tunnel.add_argument("--health", choices=["up", "down", "unknown"], default="unknown")
+    tunnel.add_argument("--desired", action=argparse.BooleanOptionalAction, default=True)
+    tunnel.add_argument("--start-command", default="")
+    tunnel.add_argument("--stop-command", default="")
+
+    tunnels = commands.add_parser("tunnel-list", help="list ingress tunnels")
+    tunnels.add_argument("--service")
+
+    reconcile = commands.add_parser("tunnel-reconcile", help="make-before-break reconcile")
+    reconcile.add_argument("--service", required=True)
+    reconcile.add_argument("--apply", action="store_true",
+                          help="run the start/stop commands; default is a dry run")
+
+    synthetic = commands.add_parser("synthetic-probe", help="probe a service's ingress")
+    synthetic.add_argument("--service", required=True)
+    synthetic.add_argument("--url-template", default="https://{host}/")
+    synthetic.add_argument("--timeout", type=float, default=5.0)
 
     meter = commands.add_parser("meter-record", help="record directional usage")
     meter.add_argument("--lease", required=True)
@@ -454,6 +486,50 @@ def main(argv: list[str] | None = None) -> int:
             )
             _json({"split": split})
             return 0
+
+        if args.command == "tunnel-add":
+            tunnel = store.add_tunnel(
+                Tunnel(
+                    id=args.id,
+                    service_id=args.service,
+                    ingress_id=args.ingress,
+                    kind=args.kind,
+                    endpoint=args.endpoint,
+                    priority=args.priority,
+                    health=args.health,
+                    desired=args.desired,
+                    start_command=args.start_command,
+                    stop_command=args.stop_command,
+                )
+            )
+            _json({"tunnel": asdict(tunnel)})
+            return 0
+
+        if args.command == "tunnel-list":
+            tunnels = store.list_tunnels(args.service)
+            _json({"tunnels": [asdict(tunnel) for tunnel in tunnels]})
+            return 0
+
+        if args.command == "tunnel-reconcile":
+            driver = (
+                CommandTunnelDriver()
+                if args.apply
+                else MemoryTunnelDriver()
+            )
+            report = IngressAgent(store).reconcile(
+                args.service, driver, dry_run=not args.apply
+            )
+            _json({"report": asdict(report)})
+            return 0 if not report.errors else 1
+
+        if args.command == "synthetic-probe":
+            healthy = SyntheticProbe(store).probe_service(
+                args.service,
+                args.url_template,
+                timeout=args.timeout,
+            )
+            _json({"healthy": healthy})
+            return 0 if healthy else 1
 
         if args.command == "meter-record":
             meter = MeterStore(store).record(

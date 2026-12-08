@@ -44,6 +44,7 @@ from .models import (
     QuoteState,
     Service,
     ServiceType,
+    Tunnel,
     Vip,
 )
 from .store import Store
@@ -102,6 +103,17 @@ class VipIn(BaseModel):
 
 class VipHealthIn(BaseModel):
     health: Literal["up", "down", "unknown"]
+
+
+class TunnelIn(BaseModel):
+    id: str
+    service_id: str
+    ingress_id: str
+    kind: str = "command"
+    endpoint: str
+    health: Literal["up", "down", "unknown"] = "unknown"
+    priority: int = 100
+    desired: bool = True
 
 
 class QuoteIn(BaseModel):
@@ -281,6 +293,18 @@ def create_app(
         if endpoint is None:
             raise NotFound(f"no healthy endpoint for service: {service_id}")
         return _out(endpoint)
+
+    @app.get("/v1/tunnels")
+    def list_tunnels() -> list[Any]:
+        return [_out(tunnel) for tunnel in store.list_tunnels()]
+
+    @app.post("/v1/tunnels", status_code=201)
+    def add_tunnel(body: TunnelIn) -> Any:
+        return _out(store.add_tunnel(Tunnel(**body.model_dump())))
+
+    @app.get("/v1/services/{service_id}/tunnels")
+    def list_service_tunnels(service_id: str) -> list[Any]:
+        return [_out(tunnel) for tunnel in store.list_tunnels(service_id)]
 
     @app.get("/v1/groups")
     def list_groups() -> list[Any]:
