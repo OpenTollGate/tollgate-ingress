@@ -1,0 +1,6 @@
+---
+- name: Deploy the test-only Cashu mint and wallet
+  hosts: cashu_hosts
+  become: true
+  roles:
+    - cashu_fake_mint

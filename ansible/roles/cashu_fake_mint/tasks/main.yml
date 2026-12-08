@@ -1,0 +1,75 @@
+---
+- name: Install git and curl
+  ansible.builtin.apt:
+    name:
+      - git
+      - curl
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Clone the pinned test-mint source
+  ansible.builtin.git:
+    repo: "{{ cashu_fake_mint_repo }}"
+    dest: "{{ cashu_fake_mint_dir }}"
+    version: "{{ cashu_fake_mint_ref }}"
+    force: true
+
+- name: Check for the fake-mint image
+  ansible.builtin.command: "docker image inspect {{ cashu_fake_mint_image }}"
+  register: cashu_fake_mint_image_state
+  changed_when: false
+  failed_when: false
+
+- name: Build the fake-mint image
+  ansible.builtin.command: >-
+    docker build
+    -f cmd/fake-cashu-mint/Dockerfile
+    -t {{ cashu_fake_mint_image }}
+    .
+  args:
+    chdir: "{{ cashu_fake_mint_dir }}"
+  when: cashu_fake_mint_image_state.rc != 0
+
+- name: Check the fake-mint container
+  ansible.builtin.command: >-
+    docker inspect -f '{{ '{{' }}.State.Running{{ '}}' }}'
+    {{ cashu_fake_mint_container }}
+  register: cashu_fake_mint_running
+  changed_when: false
+  failed_when: false
+
+- name: Remove a stopped fake-mint container
+  ansible.builtin.command: "docker rm -f {{ cashu_fake_mint_container }}"
+  when: cashu_fake_mint_running.rc != 0 or cashu_fake_mint_running.stdout | trim != "true"
+  changed_when: true
+
+- name: Start the fake mint
+  ansible.builtin.command: >-
+    docker run -d
+    --name {{ cashu_fake_mint_container }}
+    --restart unless-stopped
+    -p 127.0.0.1:{{ cashu_fake_mint_port }}:{{ cashu_fake_mint_port }}
+    {{ cashu_fake_mint_image }}
+    -listen :{{ cashu_fake_mint_port }}
+    -mint-url http://127.0.0.1:{{ cashu_fake_mint_port }}
+  when: cashu_fake_mint_running.rc != 0 or cashu_fake_mint_running.stdout | trim != "true"
+  changed_when: true
+
+- name: Wait for the fake mint token endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ cashu_fake_mint_port }}/sim/token?amount=1"
+    return_content: true
+  register: cashu_fake_mint_probe
+  retries: 20
+  delay: 2
+  until: cashu_fake_mint_probe.status == 200
+  no_log: true
+
+- name: Install the fake wallet command
+  ansible.builtin.copy:
+    src: cashu-fake-wallet.py
+    dest: "{{ cashu_fake_mint_wallet_path }}"
+    owner: root
+    group: root
+    mode: '0755'
