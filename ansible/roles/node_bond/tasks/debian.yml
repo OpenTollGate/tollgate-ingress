@@ -1,0 +1,143 @@
+---
+- name: Set the Debian service command
+  ansible.builtin.set_fact:
+    node_bond_service_restart: "systemctl restart {{ node_bond_service_name }}"
+    node_bond_supervisor_path: "/usr/sbin/node-bond-supervisor.sh"
+
+- name: Tear down the Debian node
+  when: node_bond_state == 'absent'
+  block:
+    - name: Stop and disable the node-bond units
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: stopped
+        enabled: false
+      loop:
+        - "{{ node_bond_service_name }}.service"
+        - "{{ node_bond_service_name }}-supervisor.timer"
+      failed_when: false
+
+    - name: Run the supervisor teardown
+      ansible.builtin.command: "{{ node_bond_supervisor_path }} teardown"
+      failed_when: false
+      changed_when: false
+
+    - name: Remove node-bond files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ node_bond_config_dir }}"
+        - "{{ node_bond_state_dir }}"
+        - "{{ node_bond_supervisor_path }}"
+        - "/etc/sysctl.d/90-node-bond.conf"
+        - "/etc/systemd/system/{{ node_bond_service_name }}.service"
+        - "/etc/systemd/system/{{ node_bond_service_name }}-supervisor.service"
+        - "/etc/systemd/system/{{ node_bond_service_name }}-supervisor.timer"
+
+    - name: Reload systemd after teardown
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+- name: Install node-bond packages
+  ansible.builtin.apt:
+    name:
+      - shadowsocks-libev
+      - iproute2
+      - curl
+      - nftables
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: node_bond_state == 'present'
+
+- name: Enable MPTCP at boot
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/90-node-bond.conf
+    mode: '0644'
+    content: |
+      net.mptcp.enabled = 1
+  when: node_bond_state == 'present'
+
+- name: Apply the MPTCP sysctl now
+  ansible.builtin.command: sysctl -p /etc/sysctl.d/90-node-bond.conf
+  changed_when: false
+  when: node_bond_state == 'present'
+
+- name: Create the node-bond directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0750'
+  loop:
+    - "{{ node_bond_config_dir }}"
+    - "{{ node_bond_state_dir }}"
+  when: node_bond_state == 'present'
+
+- name: Render the ss-local config
+  ansible.builtin.template:
+    src: ss-local.json.j2
+    dest: "{{ node_bond_ss_config_path }}"
+    mode: '0600'
+  no_log: true
+  when: node_bond_state == 'present'
+  notify: restart node-bond
+
+- name: Render the bond config
+  ansible.builtin.template:
+    src: bond.conf.j2
+    dest: "{{ node_bond_config_path }}"
+    mode: '0644'
+  when: node_bond_state == 'present'
+  notify: restart node-bond
+
+- name: Install the supervisor
+  ansible.builtin.copy:
+    src: node-bond-supervisor.sh
+    dest: "{{ node_bond_supervisor_path }}"
+    mode: '0755'
+  when: node_bond_state == 'present'
+  notify: restart node-bond
+
+- name: Install the systemd units
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: '0644'
+  loop:
+    - src: node-bond.service.j2
+      dest: "/etc/systemd/system/{{ node_bond_service_name }}.service"
+    - src: node-bond-supervisor.service.j2
+      dest: "/etc/systemd/system/{{ node_bond_service_name }}-supervisor.service"
+    - src: node-bond-supervisor.timer.j2
+      dest: "/etc/systemd/system/{{ node_bond_service_name }}-supervisor.timer"
+  when: node_bond_state == 'present'
+  notify: reload systemd
+
+- name: Enable and start node-bond
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop:
+    - "{{ node_bond_service_name }}.service"
+    - "{{ node_bond_service_name }}-supervisor.timer"
+  when: node_bond_state == 'present'
+
+- name: Tick the supervisor once
+  ansible.builtin.command: "{{ node_bond_supervisor_path }} tick"
+  register: node_bond_tick
+  changed_when: false
+  when: node_bond_state == 'present'
+
+- name: Read the supervisor status
+  ansible.builtin.command: "{{ node_bond_supervisor_path }} status"
+  register: node_bond_status
+  changed_when: false
+  when: node_bond_state == 'present'
+
+- name: Show the node-bond status
+  ansible.builtin.debug:
+    msg: "{{ node_bond_status.stdout_lines | default([]) }}"
+  when: node_bond_state == 'present'

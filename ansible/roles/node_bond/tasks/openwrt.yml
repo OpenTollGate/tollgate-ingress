@@ -1,0 +1,165 @@
+---
+- name: Set the OpenWrt service command
+  ansible.builtin.set_fact:
+    node_bond_service_restart: "/etc/init.d/{{ node_bond_service_name }} restart"
+    node_bond_supervisor_path: "/usr/sbin/node-bond-supervisor.sh"
+
+- name: Tear down the OpenWrt node
+  ansible.builtin.raw: |
+    {{ node_bond_supervisor_path }} teardown 2>/dev/null || true
+    /etc/init.d/{{ node_bond_service_name }} stop 2>/dev/null || true
+    /etc/init.d/{{ node_bond_service_name }} disable 2>/dev/null || true
+    sed -i '\#node-bond-supervisor.sh tick#d' /etc/crontabs/root 2>/dev/null || true
+    /etc/init.d/cron restart 2>/dev/null || true
+    rm -f /etc/init.d/{{ node_bond_service_name }} {{ node_bond_supervisor_path }} {{ node_bond_config_path }} {{ node_bond_ss_config_path }}
+    rm -rf {{ node_bond_state_dir }} {{ node_bond_config_dir }}
+    echo torn-down
+  changed_when: true
+  when: node_bond_state == 'absent'
+
+- name: Ensure Python 3 is available for Ansible modules
+  ansible.builtin.raw: |
+    if ! command -v python3 >/dev/null 2>&1; then
+      if command -v apk >/dev/null 2>&1; then apk add python3 >/dev/null 2>&1 || true
+      elif command -v opkg >/dev/null 2>&1; then opkg install python3 >/dev/null 2>&1 || true
+      fi
+    fi
+    command -v python3
+  register: node_bond_python
+  changed_when: false
+  when: node_bond_state == 'present'
+
+- name: Require Python 3 on OpenWrt
+  ansible.builtin.assert:
+    that:
+      - "'python3' in node_bond_python.stdout"
+    fail_msg: "python3 is required on OpenWrt for the file modules"
+  when: node_bond_state == 'present'
+
+- name: Detect the OpenWrt package manager
+  ansible.builtin.raw: |
+    if command -v apk >/dev/null 2>&1; then echo apk
+    elif command -v opkg >/dev/null 2>&1; then echo opkg
+    else echo none; fi
+  register: node_bond_pkgmgr
+  changed_when: false
+  when: node_bond_state == 'present'
+
+- name: Install OpenWrt packages with apk
+  ansible.builtin.raw: |
+    apk update >/dev/null 2>&1 || true
+    apk add ip-full curl nftables >/dev/null 2>&1 || true
+    for p in shadowsocks-libev-ss-local shadowsocks-libev; do
+      apk add "$p" >/dev/null 2>&1 && break
+    done
+    command -v ss-local
+  register: node_bond_apk
+  changed_when: true
+  failed_when: "'ss-local' not in node_bond_apk.stdout"
+  when:
+    - node_bond_state == 'present'
+    - node_bond_pkgmgr.stdout | trim == 'apk'
+
+- name: Install OpenWrt packages with opkg
+  ansible.builtin.raw: |
+    opkg update >/dev/null 2>&1 || true
+    opkg install ip-full curl nftables >/dev/null 2>&1 || true
+    for p in shadowsocks-libev-ss-local shadowsocks-libev; do
+      opkg install "$p" >/dev/null 2>&1 && break
+    done
+    command -v ss-local
+  register: node_bond_opkg
+  changed_when: true
+  failed_when: "'ss-local' not in node_bond_opkg.stdout"
+  when:
+    - node_bond_state == 'present'
+    - node_bond_pkgmgr.stdout | trim == 'opkg'
+
+- name: Enable MPTCP and set the subflow limits
+  ansible.builtin.raw: |
+    sysctl -w net.mptcp.enabled=1 >/dev/null 2>&1 || true
+    ip mptcp limits set subflow {{ node_bond_subflows }} add_addr_accepted {{ node_bond_add_addr_accepted }} 2>/dev/null || true
+    ip mptcp limits show
+  changed_when: false
+  when: node_bond_state == 'present'
+
+- name: Create the node-bond directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0750'
+  loop:
+    - "{{ node_bond_config_dir }}"
+    - "{{ node_bond_state_dir }}"
+  when: node_bond_state == 'present'
+
+- name: Render the ss-local config
+  ansible.builtin.template:
+    src: ss-local.json.j2
+    dest: "{{ node_bond_ss_config_path }}"
+    mode: '0600'
+  no_log: true
+  when: node_bond_state == 'present'
+  notify: restart node-bond
+
+- name: Render the bond config
+  ansible.builtin.template:
+    src: bond.conf.j2
+    dest: "{{ node_bond_config_path }}"
+    mode: '0644'
+  when: node_bond_state == 'present'
+  notify: restart node-bond
+
+- name: Install the supervisor
+  ansible.builtin.copy:
+    src: node-bond-supervisor.sh
+    dest: "{{ node_bond_supervisor_path }}"
+    mode: '0755'
+  when: node_bond_state == 'present'
+  notify: restart node-bond
+
+- name: Install the procd init script
+  ansible.builtin.template:
+    src: node-bond.init.j2
+    dest: "/etc/init.d/{{ node_bond_service_name }}"
+    mode: '0755'
+  when: node_bond_state == 'present'
+  notify: restart node-bond
+
+- name: Install the supervisor cron entry
+  ansible.builtin.raw: |
+    line='* * * * * {{ node_bond_supervisor_path }} tick >/dev/null 2>&1'
+    touch /etc/crontabs/root
+    grep -Fq '{{ node_bond_supervisor_path }} tick' /etc/crontabs/root || echo "$line" >> /etc/crontabs/root
+    /etc/init.d/cron restart >/dev/null 2>&1 || true
+    echo cron-ok
+  changed_when: false
+  when: node_bond_state == 'present'
+
+- name: Enable and start node-bond
+  ansible.builtin.raw: |
+    /etc/init.d/{{ node_bond_service_name }} enable 2>/dev/null || true
+    /etc/init.d/{{ node_bond_service_name }} restart 2>/dev/null || true
+    sleep 2
+    if /etc/init.d/{{ node_bond_service_name }} running >/dev/null 2>&1; then echo running; else echo stopped; fi
+  register: node_bond_running
+  changed_when: true
+  failed_when: "'running' not in node_bond_running.stdout"
+  when: node_bond_state == 'present'
+
+- name: Tick the supervisor once
+  ansible.builtin.raw: "{{ node_bond_supervisor_path }} tick"
+  register: node_bond_tick
+  changed_when: false
+  when: node_bond_state == 'present'
+
+- name: Read the supervisor status
+  ansible.builtin.raw: "{{ node_bond_supervisor_path }} status"
+  register: node_bond_status
+  changed_when: false
+  when: node_bond_state == 'present'
+
+- name: Show the node-bond status
+  ansible.builtin.debug:
+    msg: "{{ node_bond_status.stdout_lines | default([]) }}"
+  when: node_bond_state == 'present'

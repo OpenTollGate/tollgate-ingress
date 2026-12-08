@@ -1,0 +1,15 @@
+---
+# Cross-platform multi-WAN MPTCP bonding node.
+#
+#   cd ansible
+#   ansible-playbook playbooks/node-bond.yml --limit laptop \
+#     -e node_bond_server_host=mptcp.example.net \
+#     -e @secrets.yml
+#
+# Revert:
+#   ansible-playbook playbooks/node-bond.yml --limit laptop -e node_bond_state=absent
+- name: Multi-WAN MPTCP bonding node (Ubuntu or OpenWrt)
+  hosts: all
+  gather_facts: false
+  roles:
+    - node_bond

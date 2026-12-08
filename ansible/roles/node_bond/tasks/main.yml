@@ -1,0 +1,28 @@
+---
+- name: Require the server host and password
+  ansible.builtin.assert:
+    that:
+      - node_bond_server_host | length > 0
+      - node_bond_password | length > 0
+    fail_msg: >-
+      node_bond_server_host and node_bond_password are required.
+      Supply the password with Ansible Vault or --extra-vars; never commit it.
+  when: node_bond_state == 'present'
+
+- name: Detect the target platform
+  ansible.builtin.raw: |
+    if [ -f /etc/openwrt_release ]; then echo openwrt
+    elif [ -f /etc/debian_version ]; then echo debian
+    else echo unsupported; fi
+  register: node_bond_platform
+  changed_when: false
+  check_mode: false
+
+- name: Fail on an unsupported platform
+  ansible.builtin.assert:
+    that:
+      - node_bond_platform.stdout | trim in ['debian', 'openwrt']
+    fail_msg: "node_bond supports Debian/Ubuntu and OpenWrt only"
+
+- name: Apply the platform adapter
+  ansible.builtin.include_tasks: "{{ node_bond_platform.stdout | trim }}.yml"

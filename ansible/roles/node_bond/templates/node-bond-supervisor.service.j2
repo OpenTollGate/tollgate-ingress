@@ -1,0 +1,6 @@
+[Unit]
+Description=Tick the node-bond supervisor
+
+[Service]
+Type=oneshot
+ExecStart={{ node_bond_supervisor_path }} tick
