@@ -57,6 +57,45 @@ wg set wg0 peer mWNOf6wZkiRR/vF3F4Aie5S77zYrWwcpKVL1IpXYp3w= \
 `wg show wg0` listed the peer with the expected allowed IP, endpoint and
 keepalive. The `build_remove` command removed it; `wg show` then listed no peers.
 
+### Public ingress dogfood on hermes-nvme
+
+Temporary rule on the fleet VPS `hermes-nvme` (`23.182.128.219`):
+
+```nft
+table inet tollgate_dogfood {
+	chain prerouting {
+		type nat hook prerouting priority dstnat; policy accept;
+		ip daddr 23.182.128.219 tcp dport 18090 counter ct mark set 0xa3c6d6de dnat to 172.31.250.10:8000 comment "lease lease-dogfood"
+	}
+	chain postrouting {
+		type filter hook postrouting priority srcnat; policy accept;
+		ct direction reply ct mark 0xa3c6d6de counter comment "lease lease-dogfood egress"
+	}
+}
+```
+
+A local dummy interface `dogfood0` at `172.31.250.10/32` served a test page on
+`:8000`. UFW temporarily allowed `18090/tcp` and `8000/tcp`.
+
+External test from the workstation:
+
+```text
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.13.5
+body: tollgate ingress dogfood OK
+```
+
+Counters after the request:
+
+```text
+ingress: 728 bytes / 12 packets
+egress:  1381 bytes / 14 packets
+```
+
+Cleanup: nft table deleted, UFW rules removed, dummy interface removed, web
+server stopped, Docker test container/network removed. External access then
+timed out (000), and no `tollgate_dogfood` table or dogfood ports remained.
+
 ### FIPS route
 
 Created a dummy `fips0` in the container and used the applier command:
