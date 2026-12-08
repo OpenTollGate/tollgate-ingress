@@ -5,10 +5,10 @@ per-service metering, Cashu packages, and multi-WAN bonding on Ubuntu and
 OpenWrt.
 
 Status: **`node_bond` + control-plane lease/DNS/quote/commit/meter/receipt core,
-HTTP API, Cloudflare/deSEC adapters, and endpoint health/selection implemented
-(2026-12-08).** The FIPS/WireGuard ingress data planes, Cashu/L402 settlement,
-and the MCP server are designed in [`docs/PLAN.md`](docs/PLAN.md) and tracked
-there as checklist items.
+atomic multi-leg commit, HTTP API, Cloudflare/deSEC adapters, and endpoint
+health/selection implemented (2026-12-08).** The FIPS/WireGuard ingress data
+planes, Cashu/L402 settlement, and the MCP server are designed in
+[`docs/PLAN.md`](docs/PLAN.md) and tracked there as checklist items.
 
 ## What is here
 
@@ -95,6 +95,8 @@ and the DNS projection of that lease.
   `(public_ip, protocol, overlapping range)`; TTL, quota, release and renew.
 - `QuoteManager` / `CommitManager` — priced offer, atomic purchase, expiry and
   idempotency; replaying a key returns the original commit and lease.
+- `CommitManager.commit_many` — atomic multi-leg purchase; any conflict rolls
+  back every lease and leaves every quote open.
 - `MeterStore` / `ReceiptManager` — directional bytes and connections, quota
   exhaustion, and a receipt total ready for Cashu settlement.
 - `DnsReconciler` — `A`/`AAAA`, an ownership `TXT`, optional `PTR`; creates,
@@ -138,10 +140,10 @@ TOLLGATE_INGRESS_DB=ingress.db \
   uvicorn --factory tollgate_ingress.api:app_factory
 ```
 
-The API exposes providers, services, quotes, commits, leases, meters, receipts
-and DNS reconciliation under `/v1`, with explicit `404`/`409`/`410`/`400`
-errors. See [`docs/CONTROL-PLANE.md`](docs/CONTROL-PLANE.md) for the route
-table.
+The API exposes providers, services, quotes, commits (including
+`/v1/commits/bulk`), leases, meters, receipts, endpoints and DNS reconciliation
+under `/v1`, with explicit `404`/`409`/`410`/`400` errors. See
+[`docs/CONTROL-PLANE.md`](docs/CONTROL-PLANE.md) for the route table.
 
 ## Design summary
 

@@ -55,6 +55,10 @@ reconciler.
 - `CommitManager.commit` is the purchase. It checks the quote is open and not
   expired, allocates the lease and links it in one `BEGIN IMMEDIATE`
   transaction. It returns the commit and its leases.
+- `CommitManager.commit_many` buys several quotes in the same transaction. Any
+  conflict rolls back every lease and leaves every quote open.
+  `commit_quotes` records the set, and `commit_leases.quote_id` attributes each
+  lease to its quote so a receipt uses the right price.
 - `idempotency_key` is unique. Replaying the same key returns the original
   commit and leases; it does not allocate a second port.
 - `MeterStore.record` increments directional `ingress`/`egress` bytes and
@@ -162,6 +166,7 @@ Endpoints:
 | `GET/POST` | `/v1/quotes` | list/create a quote |
 | `GET` | `/v1/quotes/{id}` | read a quote |
 | `GET/POST` | `/v1/commits` | list/commit a quote |
+| `POST` | `/v1/commits/bulk` | atomic multi-leg commit |
 | `GET/POST` | `/v1/leases` | list/allocate a lease |
 | `GET/DELETE` | `/v1/leases/{id}` | read/revoke a lease |
 | `GET` | `/v1/leases/{id}/meters` | directional meters |
@@ -189,6 +194,7 @@ The suite covers:
 - dedicated IPs not conflicting across addresses;
 - renew and quota exhaustion;
 - quote expiry, commit idempotency, commit conflict rollback;
+- multi-leg commit, rollback, and per-lease quote attribution;
 - directional meters, quota exhaustion, receipt totals;
 - DNS create/update/delete, ownership, grace and PTR;
 - Cloudflare and deSEC request/response mapping and ownership marking;
@@ -199,8 +205,6 @@ The suite covers:
 ## What is next
 
 - Cashu/L402 settlement using the receipt total; packages and top-ups.
-- Multi-leg commit: buy several services/legs atomically and attribute each
-  leg in the receipt.
 - MCP server over the same actions.
 - A DuckDNS adapter if that provider is needed.
 - A synthetic external ingress probe and the ingress agent.

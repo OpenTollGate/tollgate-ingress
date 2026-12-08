@@ -122,7 +122,14 @@ CREATE TABLE IF NOT EXISTS commits (
 CREATE TABLE IF NOT EXISTS commit_leases (
     commit_id TEXT NOT NULL REFERENCES commits(id),
     lease_id TEXT NOT NULL REFERENCES leases(id),
+    quote_id TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (commit_id, lease_id)
+);
+
+CREATE TABLE IF NOT EXISTS commit_quotes (
+    commit_id TEXT NOT NULL REFERENCES commits(id),
+    quote_id TEXT NOT NULL REFERENCES quotes(id),
+    PRIMARY KEY (commit_id, quote_id)
 );
 
 CREATE TABLE IF NOT EXISTS meters (
@@ -182,6 +189,18 @@ class Store:
 
     def initialize(self) -> None:
         self.conn.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Add the multi-leg quote column to pre-existing databases."""
+        columns = {
+            row["name"]
+            for row in self.conn.execute("PRAGMA table_info(commit_leases)")
+        }
+        if "quote_id" not in columns:
+            self.conn.execute(
+                "ALTER TABLE commit_leases ADD COLUMN quote_id TEXT NOT NULL DEFAULT ''"
+            )
 
     @contextmanager
     def transaction(self) -> Iterator[None]:
@@ -557,11 +576,50 @@ class Store:
         ).fetchall()
         return [self._commit(row) for row in rows]
 
-    def link_commit_lease(self, commit_id: str, lease_id: str) -> None:
+    def link_commit_lease(
+        self, commit_id: str, lease_id: str, quote_id: str = ""
+    ) -> None:
         self.conn.execute(
-            "INSERT INTO commit_leases (commit_id, lease_id) VALUES (?, ?)",
-            (commit_id, lease_id),
+            """
+            INSERT INTO commit_leases (commit_id, lease_id, quote_id)
+            VALUES (?, ?, ?)
+            """,
+            (commit_id, lease_id, quote_id),
         )
+
+    def link_commit_quote(self, commit_id: str, quote_id: str) -> None:
+        self.conn.execute(
+            "INSERT INTO commit_quotes (commit_id, quote_id) VALUES (?, ?)",
+            (commit_id, quote_id),
+        )
+
+    def list_commit_quotes(self, commit_id: str) -> list[Quote]:
+        rows = self.conn.execute(
+            """
+            SELECT quotes.*
+            FROM quotes
+            JOIN commit_quotes ON commit_quotes.quote_id = quotes.id
+            WHERE commit_quotes.commit_id = ?
+            ORDER BY quotes.created_at, quotes.id
+            """,
+            (commit_id,),
+        ).fetchall()
+        return [self._quote(row) for row in rows]
+
+    def get_quote_for_lease(self, commit_id: str, lease_id: str) -> Quote | None:
+        row = self.conn.execute(
+            """
+            SELECT quotes.*
+            FROM quotes
+            JOIN commit_leases ON commit_leases.quote_id = quotes.id
+            WHERE commit_leases.commit_id = ? AND commit_leases.lease_id = ?
+            """,
+            (commit_id, lease_id),
+        ).fetchone()
+        if row:
+            return self._quote(row)
+        commit = self.get_commit(commit_id)
+        return self.get_quote(commit.quote_id) if commit else None
 
     def list_commit_leases(self, commit_id: str) -> list[Lease]:
         rows = self.conn.execute(

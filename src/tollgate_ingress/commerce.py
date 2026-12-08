@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import sqlite3
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from .allocator import LeaseAllocator, NotFound
@@ -21,6 +22,7 @@ from .models import (
     Lease,
     Meter,
     MeterDirection,
+    Protocol,
     Quote,
     QuoteState,
     Receipt,
@@ -92,6 +94,24 @@ class QuoteManager:
         return self.store.expire_quotes(now)
 
 
+@dataclass
+class CommitRequest:
+    """One leg of a commit: a quote plus optional allocation overrides."""
+
+    quote_id: str
+    public_ip: str | None = None
+    protocol: Protocol | str | None = None
+    port: int | None = None
+    port_start: int | None = None
+    port_end: int | None = None
+    target: str | None = None
+    ttl_seconds: int | None = None
+    quota_bytes: int = 0
+    dns_name: str = ""
+    dedicated_ip: bool = False
+    ptr_name: str = ""
+
+
 class CommitManager:
     def __init__(self, store: Store, allocator: LeaseAllocator | None = None):
         self.store = store
@@ -116,8 +136,43 @@ class CommitManager:
         ptr_name: str = "",
         now: datetime | None = None,
     ) -> tuple[Commit, list[Lease]]:
+        return self.commit_many(
+            payer_id,
+            idempotency_key,
+            [
+                CommitRequest(
+                    quote_id=quote_id,
+                    public_ip=public_ip,
+                    protocol=protocol,
+                    port=port,
+                    port_start=port_start,
+                    port_end=port_end,
+                    target=target,
+                    ttl_seconds=ttl_seconds,
+                    quota_bytes=quota_bytes,
+                    dns_name=dns_name,
+                    dedicated_ip=dedicated_ip,
+                    ptr_name=ptr_name,
+                )
+            ],
+            now=now,
+        )
+
+    def commit_many(
+        self,
+        payer_id: str,
+        idempotency_key: str,
+        requests: list[CommitRequest],
+        *,
+        now: datetime | None = None,
+    ) -> tuple[Commit, list[Lease]]:
         if not idempotency_key:
             raise ValueError("idempotency_key is required")
+        if not requests:
+            raise ValueError("at least one commit request is required")
+        quote_ids = [request.quote_id for request in requests]
+        if len(set(quote_ids)) != len(quote_ids):
+            raise ValueError("a quote cannot appear twice in one commit")
 
         when = now or utcnow()
         self.store.expire_quotes(when)
@@ -126,62 +181,70 @@ class CommitManager:
         if existing is not None:
             return existing, self.store.list_commit_leases(existing.id)
 
-        quote = self.store.get_quote(quote_id)
-        if quote is None:
-            raise NotFound(f"quote not found: {quote_id}")
-        self._require_open(quote, when)
-
-        ttl = ttl_seconds
-        if ttl is None:
-            ttl = quote.amount if quote.unit == "second" and quote.amount > 0 else 3600
-
         try:
             with self.store.transaction():
                 existing = self.store.get_commit_by_idempotency(idempotency_key)
                 if existing is not None:
                     return existing, self.store.list_commit_leases(existing.id)
 
-                current = self.store.get_quote(quote_id)
-                if current is None:
-                    raise NotFound(f"quote not found: {quote_id}")
-                self._require_open(current, when)
+                leases: list[Lease] = []
+                for request in requests:
+                    quote = self.store.get_quote(request.quote_id)
+                    if quote is None:
+                        raise NotFound(f"quote not found: {request.quote_id}")
+                    self._require_open(quote, when)
 
-                lease = self.allocator.allocate(
-                    quote.service_id,
-                    payer_id,
-                    public_ip=public_ip,
-                    protocol=protocol,
-                    port=port,
-                    port_start=port_start,
-                    port_end=port_end,
-                    target=target,
-                    ttl_seconds=ttl,
-                    quota_bytes=quota_bytes,
-                    dns_name=dns_name,
-                    dedicated_ip=dedicated_ip,
-                    ptr_name=ptr_name,
-                    now=when,
-                    _in_transaction=True,
-                )
+                    ttl = request.ttl_seconds
+                    if ttl is None:
+                        ttl = (
+                            quote.amount
+                            if quote.unit == "second" and quote.amount > 0
+                            else 3600
+                        )
+
+                    lease = self.allocator.allocate(
+                        quote.service_id,
+                        payer_id,
+                        public_ip=request.public_ip,
+                        protocol=request.protocol,
+                        port=request.port,
+                        port_start=request.port_start,
+                        port_end=request.port_end,
+                        target=request.target,
+                        ttl_seconds=ttl,
+                        quota_bytes=request.quota_bytes,
+                        dns_name=request.dns_name,
+                        dedicated_ip=request.dedicated_ip,
+                        ptr_name=request.ptr_name,
+                        now=when,
+                        _in_transaction=True,
+                    )
+                    leases.append(lease)
+
                 commit = Commit(
                     id=f"commit-{uuid.uuid4().hex[:16]}",
-                    quote_id=quote_id,
+                    quote_id=quote_ids[0],
                     payer_id=payer_id,
                     idempotency_key=idempotency_key,
                     state="committed",
                     created_at=when,
                 )
                 self.store.add_commit(commit)
-                self.store.link_commit_lease(commit.id, lease.id)
-                self.store.set_quote_state(quote_id, QuoteState.COMMITTED)
+                for request, lease in zip(requests, leases):
+                    self.store.link_commit_lease(
+                        commit.id, lease.id, request.quote_id
+                    )
+                    self.store.link_commit_quote(commit.id, request.quote_id)
+                    self.store.set_quote_state(
+                        request.quote_id, QuoteState.COMMITTED
+                    )
         except sqlite3.IntegrityError:
-            # Concurrent replay of the same idempotency key.
             existing = self.store.get_commit_by_idempotency(idempotency_key)
             if existing is not None:
                 return existing, self.store.list_commit_leases(existing.id)
             raise
 
-        return commit, [lease]
+        return commit, leases
 
     @staticmethod
     def _require_open(quote: Quote, when: datetime) -> None:
@@ -244,9 +307,9 @@ class ReceiptManager:
         leases = {lease.id: lease for lease in self.store.list_commit_leases(commit_id)}
         if lease_id not in leases:
             raise NotFound(f"lease {lease_id} is not part of commit {commit_id}")
-        quote = self.store.get_quote(commit.quote_id)
+        quote = self.store.get_quote_for_lease(commit_id, lease_id)
         if quote is None:
-            raise NotFound(f"quote not found: {commit.quote_id}")
+            raise NotFound(f"quote not found for lease {lease_id}")
 
         meters = {
             meter.direction: meter for meter in self.store.list_meters(lease_id)
