@@ -56,8 +56,9 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   `63ec91f`: the post is linked from the TollGate "Additional reading" index.
 - Blog:
   [Always-working ingress](https://github.com/OpenTollGate/tollgate-ingress/blob/main/docs/blog/2026-12-08-always-working-ingress.md).
-- Protocol proposals #60, #61 and #63 merged to
-  `OpenTollGate/tollgate/main`.
+- `OpenTollGate/tollgate/main` was restored by reverting the unilateral merges
+  (#64). The proposals are draft PRs #67 (core), #65 (ingress) and #66
+  (locator) for maintainer review; no protocol changes are on main.
 - Control-plane core: SQLite lease store, allocator, DNS reconciler,
   quote/commit, atomic multi-leg commit, directional meters, receipts, Cashu
   settlement boundary, CLI, HTTP API, Cloudflare/deSEC adapters, endpoint
@@ -368,7 +369,7 @@ state to the checked-in intent.
 | Repo | Default | Purpose |
 |---|---|---|
 | `OpenTollGate/tollgate-ingress` | `main` | control plane, `node_bond`, DNS/lease/meter |
-| `OpenTollGate/tollgate` | `main` | protocol proposals #60/#61, blog |
+| `OpenTollGate/tollgate` | `main` | protocol proposals #67/#65/#66 (drafts), blog |
 | `hermes-orchestration` | `master` | x280 Ubuntu roles |
 | `hermes-fleet` | `main` | MT6000 OpenWrt roles |
 | `e750-repair` | `main` | E750 upstream supervisor |
@@ -513,7 +514,7 @@ Possible smaller draft PRs if the spec repo prefers one topic per PR:
 
 Create the repo (org admin confirmed; does not exist yet) and build:
 
-- common core from #60: identity, provider, service, endpoint, lease,
+- common core from #67: identity, provider, service, endpoint, lease,
   quote/commit, meter, receipt, admission, discovery;
 - port allocation DB with `(public_ip, protocol, port/range)` uniqueness;
   shared-IP per-forward default, dedicated-IP tier;
@@ -537,24 +538,26 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - ConWrt remains the provisioning/health layer; the control plane stays in
   `tollgate-ingress`.
 
-### 8. Protocol follow-ups (#60/#61)
+### 8. Protocol follow-ups (#67/#65/#66)
 
-- #60: add `Provider`, `Endpoint`, `DNS` to the core; add the direct-ingress and
+- #67: add `Provider`, `Endpoint`, `DNS` to the core; add the direct-ingress and
   bonding-market profiles.
-- #61: add endpoint sets, DNS projection/reconciler lifecycle, TTL/failover,
+- #65: add endpoint sets, DNS projection/reconciler lifecycle, TTL/failover,
   ACME DNS-01, PTR-on-dedicated-only.
-- Keep both docs-only.
+- #66: locator, endpoint sets, provider groups/VIPs, and the multi-provider
+  shared layer.
+- Keep all docs-only; maintainers decide whether they become TIPs.
 
-## Protocol PRs (merged 2026-12-08)
+## Protocol proposals (draft; not on main)
 
-- [#60](https://github.com/OpenTollGate/tollgate/pull/60) — **Proposal: common
+- [#67](https://github.com/OpenTollGate/tollgate/pull/67) — **Proposal: common
   service/lease/quote/meter core + transport profiles**.
-  `proposals/0001-common-service-core.md`.
-- [#61](https://github.com/OpenTollGate/tollgate/pull/61) — **Proposal: public
-  ingress service and port lease**. `proposals/0002-ingress-port-lease.md`.
-- [#63](https://github.com/OpenTollGate/tollgate/pull/63) — **Proposal: locator,
+- [#65](https://github.com/OpenTollGate/tollgate/pull/65) — **Proposal: public
+  ingress service and port lease**.
+- [#66](https://github.com/OpenTollGate/tollgate/pull/66) — **Proposal: locator,
   endpoint sets, and provider groups**.
-  `proposals/0003-locator-and-provider-groups.md`.
+- The previous merges #60/#61/#63 were reverted in #64. The protocol repo main
+  is unchanged and these drafts are for maintainer review.
 
 ## micro-vpn-ansible branch diff (2026-12-08)
 
@@ -581,7 +584,8 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 ### Done
 
 - [x] Plan, decisions, repo access, spec layout, and the micro-vpn diff.
-- [x] Protocol proposals #60, #61 and #63 merged.
+- [x] Reverted the unilateral protocol merges (#64); proposals restored as
+      drafts #67/#65/#66. No protocol changes are on main.
 - [x] `tollgate-ingress` repo, `node_bond` role, supervisor, and tests.
 - [x] x280 supervisor validation; MT6000 syntax and read-only status.
 - [x] Laptop/cross-platform docs, teardown, and contract suite.
@@ -619,6 +623,8 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 
 ### Blocked / external
 
+- [ ] Protocol drafts #67/#65/#66 — maintainer review/merge; do not merge
+      unilaterally.
 - [ ] SHC VPN Cashu/L402 PR — private backend access.
 - [ ] E2-R/E5 billing gate — no billing until green.
 - [ ] House-LAN cable — physical dependency.

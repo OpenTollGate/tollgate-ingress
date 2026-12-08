@@ -41,12 +41,15 @@ product: it aggregates uplinks for egress and does not publish inbound ports.
 The plan splits the protocol into a transport-independent service/lease/quote/
 meter core plus profiles (`l2-portal`, `upstream-peer`, `fips-exit`,
 `wireguard-exit`, `ingress`, `direct-ingress`, `bonding-market`, `http-l402`).
-Protocol drafts:
+Protocol proposals are **draft PRs for maintainer review**, not changes on the
+protocol repo's `main`:
 
-- [OpenTollGate/tollgate#60](https://github.com/OpenTollGate/tollgate/pull/60) —
-  common core + profiles
-- [OpenTollGate/tollgate#61](https://github.com/OpenTollGate/tollgate/pull/61) —
-  public ingress + port lease
+- [#67](https://github.com/OpenTollGate/tollgate/pull/67) — common core + profiles
+- [#65](https://github.com/OpenTollGate/tollgate/pull/65) — public ingress + port lease
+- [#66](https://github.com/OpenTollGate/tollgate/pull/66) — locator, endpoint sets, provider groups
+
+The earlier unilateral merges #60/#61/#63 were reverted in
+[#64](https://github.com/OpenTollGate/tollgate/pull/64).
 
 ## node_bond: laptops and routers, same role
 
