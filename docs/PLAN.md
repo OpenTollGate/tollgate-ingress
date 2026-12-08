@@ -44,6 +44,22 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
 - **Shared layer:** a provider group with health/selection; floating IP/VRRP for
   egress HA, anycast optional for ingress, DNS/rendezvous as the universal tier.
 
+## Implementation status (2026-12-08)
+
+- `OpenTollGate/tollgate-ingress` created (public, default `main`).
+- [PR #1](https://github.com/OpenTollGate/tollgate-ingress/pull/1) merged as
+  `ca70019`: cross-platform `node_bond` role, POSIX supervisor, Ubuntu/OpenWrt
+  adapters, contract tests, CI, `docs/PLAN.md`, and the blog post.
+- [PR #62](https://github.com/OpenTollGate/tollgate/pull/62) merged as
+  `63ec91f`: the post is linked from the TollGate "Additional reading" index.
+- Blog:
+  [Always-working ingress](https://github.com/OpenTollGate/tollgate-ingress/blob/main/docs/blog/2026-12-08-always-working-ingress.md).
+- Verified on x280 (Ubuntu 24.04, MPTCP on): two endpoints and per-source rules,
+  main default unchanged, teardown clean. MT6000: supervisor syntax and
+  read-only status.
+- Not yet applied to the fleet with a real paid server; the control plane, DNS
+  reconciler, FIPS/WireGuard ingress, and Cashu entitlement are still pending.
+
 ## Current models (what exists)
 
 - **L2/MAC portal** — `tollgate-module-basic-go`, `ndsctl`, `:2121`; time/data
@@ -555,15 +571,21 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [x] Confirm the `npub148alhgz…` ngit repo is the latest (same refs).
 - [x] Record decisions: shared IP + per-forward default; dedicated-IP tier.
 - [x] Record control-plane repo `OpenTollGate/tollgate-ingress`.
-- [ ] Create `OpenTollGate/tollgate-ingress` (does not exist yet; org admin).
+- [x] Create `OpenTollGate/tollgate-ingress` (public, `main`).
 - [ ] Add the DDNS/locator, endpoint-set, DNS-projection and reconciler design to
       #60/#61.
 - [x] Answer laptop-native bonding and record the USB-C/Thunderbolt constraints.
 - [x] Design the cross-platform `node_bond` role (Ubuntu + OpenWrt).
-- [ ] Implement `node_bond` + supervisor + tests in `tollgate-ingress`.
-- [ ] Apply to x280 (Ubuntu) and MT6000 (OpenWrt); verify MPTCP subflows.
-- [ ] Add laptop inventory/docs, teardown and idempotency checks.
-- [ ] Merge `node_bond` and the plan/blog to the default branches.
+- [x] Implement `node_bond` + supervisor + tests in `tollgate-ingress`
+      (PR #1, `ca70019`).
+- [x] Validate the supervisor on x280 (endpoints, per-source rules, main default
+      unchanged, teardown) and MT6000 (syntax, read-only status).
+- [ ] Apply the role to x280/MT6000 with a real paid server and verify subflows.
+- [x] Add laptop docs, teardown and the contract/idempotency suite.
+- [ ] Run the role twice on a laptop and confirm hardware idempotency.
+- [x] Merge `node_bond`, the plan and the blog to the default branches
+      (PR #1; PR #62).
+- [x] Link the blog from the TollGate "Additional reading" index (PR #62).
 - [ ] Add multi-provider bond selection and bond-vs-gateway fallback to the design
       and the fleet.
 - [ ] Implement the ingress agent: N independent tunnels, make-before-break,
@@ -592,7 +614,7 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 ## Access / blockers
 
 - `OpenTollGate/tollgate` push/fork: `c03rad0r` has admin access.
-- `OpenTollGate/tollgate-ingress`: does not exist yet; `c03rad0r` is org admin.
+- `OpenTollGate/tollgate-ingress`: public, `main`; `c03rad0r` is org admin.
 - Cross-provider anycast needs an ASN/IP space/cooperative; floating IP needs a
   provider that offers it. DNS/rendezvous is the baseline.
 - `fips-exit-gate`: public, but PR requires fork/branch.
@@ -614,6 +636,8 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - Paid bond: Role B, per-leg counters, E2-R; no billing until green.
 - Multi-provider: discovery/quote/commit, standby provider, switch on failure.
 - Bond health: degraded (one subflow) → direct gateway; recovery → bond.
+- node_bond: Ubuntu and OpenWrt via the same supervisor; `ss-local --mptcp`;
+  endpoints/rules converge; `state=absent` cleans up; no main-route change.
 - DDNS: create/update/delete on lease lifecycle; reconciler removes tagged
   orphans; TTL/ACME/DNS-01; PTR only on dedicated IPs.
 - Always-working ingress: bond down → tunnel reconnects over the fallback
