@@ -67,8 +67,10 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
 - Verified on x280 (Ubuntu 24.04, MPTCP on): two endpoints and per-source rules,
   main default unchanged, teardown clean. MT6000: supervisor syntax and
   read-only status.
-- Not yet applied to the fleet with a real paid server; the control plane, DNS
-  reconciler, FIPS/WireGuard ingress, and Cashu entitlement are still pending.
+- ConWrt `port-forward` PR #1058 open (upstream is read-only for this account;
+  awaiting review).
+- Not yet applied to the fleet with a real paid server; FIPS/WireGuard ingress,
+  a real Cashu mint adapter, and billing are still pending.
 
 ## Current models (what exists)
 
@@ -600,7 +602,8 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] **P1** Real Cashu mint adapter and L402 packages/top-ups.
 - [ ] **P1** Apply `node_bond` on x280/MT6000 with a real paid server; measure
       subflows; run it twice for hardware idempotency.
-- [ ] **P2** ConWrt `port_forward` use case and parity goldens.
+- [x] **P2** ConWrt `port-forward` use case + ops/registry tests (PR #1058).
+- [ ] **P2** ConWrt `port-forward` merge and hardware apply.
 - [ ] **P2** ConWrt `ddns.py` AAAA/IPv6, TTL, and direct-ingress mode.
 - [ ] **P2** ConWrt `paid_ingress` preset and lease-semantics alignment.
 - [ ] **P2** Ingress agent: independent tunnels, make-before-break, full-path
