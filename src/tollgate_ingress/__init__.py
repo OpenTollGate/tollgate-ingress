@@ -1,0 +1,49 @@
+"""TollGate ingress control-plane core.
+
+The first slice covers the object the product actually sells: a public port
+lease, plus the DNS projection of that lease. Quote/commit, metering, Cashu
+entitlement and the HTTP/MCP API are the next slices.
+"""
+
+from .allocator import Conflict, LeaseAllocator, LeaseError, NoPortAvailable, NotFound
+from .dns import DnsProvider, DnsReconciler, JsonFileDns, MemoryDns
+from .models import (
+    DnsRecord,
+    DnsRecordType,
+    Lease,
+    LeaseState,
+    Protocol,
+    Provider,
+    ReconcileResult,
+    Service,
+    ServiceType,
+    from_iso,
+    to_iso,
+    utcnow,
+)
+from .store import Store
+
+__all__ = [
+    "Conflict",
+    "DnsProvider",
+    "DnsReconciler",
+    "DnsRecord",
+    "DnsRecordType",
+    "JsonFileDns",
+    "Lease",
+    "LeaseAllocator",
+    "LeaseError",
+    "LeaseState",
+    "MemoryDns",
+    "NoPortAvailable",
+    "NotFound",
+    "Protocol",
+    "Provider",
+    "ReconcileResult",
+    "Service",
+    "ServiceType",
+    "Store",
+    "from_iso",
+    "to_iso",
+    "utcnow",
+]
