@@ -85,6 +85,31 @@ class Provider:
 
 
 @dataclass
+class ProviderGroup:
+    """A set of providers sharing a service name or VIP."""
+
+    id: str
+    name: str
+    providers: list[str] = field(default_factory=list)
+    dns_name: str = ""
+    tier: str = "dns"
+    created_at: datetime = field(default_factory=utcnow)
+
+
+@dataclass
+class Vip:
+    """A stable address owned by a provider group."""
+
+    id: str
+    group_id: str
+    address: str
+    kind: str = "dns"
+    health: str = "unknown"
+    priority: int = 100
+    created_at: datetime = field(default_factory=utcnow)
+
+
+@dataclass
 class Service:
     """What is sold: egress data, an ingress port, a bonding leg, or portal access."""
 

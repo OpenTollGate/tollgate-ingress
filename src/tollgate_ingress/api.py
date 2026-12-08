@@ -32,6 +32,7 @@ from .commerce import (
     ReceiptManager,
 )
 from .dns import DnsProvider, DnsReconciler, MemoryDns
+from .groups import GroupSelector
 from .health import EndpointSelector
 from .models import (
     Endpoint,
@@ -39,9 +40,11 @@ from .models import (
     MeterDirection,
     Protocol,
     Provider,
+    ProviderGroup,
     QuoteState,
     Service,
     ServiceType,
+    Vip,
 )
 from .store import Store
 
@@ -77,6 +80,27 @@ class EndpointIn(BaseModel):
 
 
 class EndpointHealthIn(BaseModel):
+    health: Literal["up", "down", "unknown"]
+
+
+class ProviderGroupIn(BaseModel):
+    id: str
+    name: str
+    providers: list[str] = Field(default_factory=list)
+    dns_name: str = ""
+    tier: Literal["floating-ip", "anycast", "dns"] = "dns"
+
+
+class VipIn(BaseModel):
+    id: str
+    group_id: str
+    address: str
+    kind: Literal["floating", "anycast", "dns"] = "dns"
+    health: Literal["up", "down", "unknown"] = "unknown"
+    priority: int = 100
+
+
+class VipHealthIn(BaseModel):
     health: Literal["up", "down", "unknown"]
 
 
@@ -257,6 +281,47 @@ def create_app(
         if endpoint is None:
             raise NotFound(f"no healthy endpoint for service: {service_id}")
         return _out(endpoint)
+
+    @app.get("/v1/groups")
+    def list_groups() -> list[Any]:
+        return [
+            _out(group) for group in store.list_provider_groups()
+        ]
+
+    @app.post("/v1/groups", status_code=201)
+    def add_group(body: ProviderGroupIn) -> Any:
+        return _out(
+            store.add_provider_group(ProviderGroup(**body.model_dump()))
+        )
+
+    @app.get("/v1/groups/{group_id}/vips")
+    def list_group_vips(group_id: str) -> list[Any]:
+        return [_out(vip) for vip in store.list_vips(group_id)]
+
+    @app.post("/v1/vips", status_code=201)
+    def add_vip(body: VipIn) -> Any:
+        return _out(store.add_vip(Vip(**body.model_dump())))
+
+    @app.post("/v1/vips/{vip_id}/health")
+    def mark_vip(vip_id: str, body: VipHealthIn) -> Any:
+        return _out(GroupSelector(store).mark(vip_id, body.health))
+
+    @app.get("/v1/groups/{group_id}/select")
+    def select_vip(
+        group_id: str, allow_unknown: bool = False
+    ) -> Any:
+        vip = GroupSelector(store).select(
+            group_id, allow_unknown=allow_unknown
+        )
+        if vip is None:
+            raise NotFound(f"no healthy VIP for group: {group_id}")
+        return _out(vip)
+
+    @app.get("/v1/groups/{group_id}/settlement")
+    def group_settlement(group_id: str) -> dict[str, int]:
+        return GroupSelector(store).settlement(
+            group_id, store.list_receipts()
+        )
 
     @app.get("/v1/quotes")
     def list_quotes(state: QuoteState | None = None) -> list[Any]:

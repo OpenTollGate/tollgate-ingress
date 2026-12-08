@@ -2,8 +2,8 @@
 
 Status: **implemented and tested (2026-12-08).** This is the lease + DNS
 projection core plus quote/commit, directional meters, receipts, the HTTP API,
-Cloudflare/deSEC adapters, endpoint health/selection, and the Cashu settlement
-boundary. A real mint adapter and the MCP server are next.
+Cloudflare/deSEC adapters, endpoint health/selection, provider groups/VIPs, and
+the Cashu settlement boundary. A real mint adapter and the MCP server are next.
 
 ## Why this slice
 
@@ -23,6 +23,8 @@ source of truth.
 | `Provider` | Operator or provider group; jurisdiction, payment methods, reputation |
 | `Service` | What is sold: `ingress`, `egress`, `bonding`, `portal`; public IP, port range, target |
 | `Endpoint` | One address at which a service is reachable; path and health |
+| `ProviderGroup` | A set of providers sharing a service name/VIP |
+| `Vip` | A stable address owned by a group: floating, anycast or DNS |
 | `Lease` | One payer, one target, one public IP/protocol/port range, expiry and quota |
 | `Quote` | A priced offer: flat price, optional per-byte rate, package, expiry |
 | `Commit` | An atomic purchase of a quote; idempotency key; links to leases |
@@ -127,6 +129,17 @@ the endpoint id as a deterministic tie-break. `allow_unknown` includes
 is a simple full-path probe with an injectable opener; the ingress agent or a
 timer can run it. `mark` sets `up`/`down`/`unknown` from an external check.
 
+## Provider groups and VIPs
+
+A `ProviderGroup` lists providers and a service name. Each `Vip` carries an
+address, a kind (`floating`, `anycast`, `dns`), health and priority.
+`GroupSelector.select` picks the highest-priority healthy VIP, with
+`allow_unknown` for the first probe. `GroupSelector.settlement` sums receipt
+`msat` by `provider_id`, restricted to the group's providers.
+
+The group model is link-state; the operational floating IP/anycast or DNS
+records are still provider-specific.
+
 ## CLI
 
 ```sh
@@ -189,6 +202,12 @@ Endpoints:
 | `POST` | `/v1/endpoints` | add an endpoint |
 | `POST` | `/v1/endpoints/{id}/health` | set endpoint health |
 | `GET` | `/v1/services/{id}/endpoints/select` | select the best healthy endpoint |
+| `GET/POST` | `/v1/groups` | list/add provider groups |
+| `GET` | `/v1/groups/{id}/vips` | list group VIPs |
+| `POST` | `/v1/vips` | add a VIP |
+| `POST` | `/v1/vips/{id}/health` | set VIP health |
+| `GET` | `/v1/groups/{id}/select` | select the best healthy VIP |
+| `GET` | `/v1/groups/{id}/settlement` | split receipts by provider |
 | `POST` | `/v1/dns/reconcile` | project leases into DNS |
 
 Errors are explicit: `404` not found, `409` conflict or quote not open, `410`
@@ -213,6 +232,7 @@ The suite covers:
 - DNS create/update/delete, ownership, grace and PTR;
 - Cloudflare and deSEC request/response mapping and ownership marking;
 - endpoint selection, health marking, probing and the HTTP probe URL;
+- provider group/VIP selection and per-provider settlement split;
 - the CLI flows;
 - the HTTP API flow and explicit error codes.
 

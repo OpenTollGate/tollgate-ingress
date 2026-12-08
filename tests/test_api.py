@@ -248,6 +248,73 @@ def test_settlement_api(tmp_path) -> None:
     store.close()
 
 
+def test_group_api(client: TestClient) -> None:
+    quote_id = _seed(client)
+    assert client.post(
+        "/v1/groups",
+        json={
+            "id": "g1",
+            "name": "EU ingress",
+            "providers": ["p1", "p2"],
+            "tier": "dns",
+        },
+    ).status_code == 201
+    assert client.post(
+        "/v1/vips",
+        json={
+            "id": "v1",
+            "group_id": "g1",
+            "address": "203.0.113.10",
+            "kind": "dns",
+            "priority": 10,
+            "health": "up",
+        },
+    ).status_code == 201
+    assert client.post(
+        "/v1/vips",
+        json={
+            "id": "v2",
+            "group_id": "g1",
+            "address": "203.0.113.11",
+            "kind": "dns",
+            "priority": 100,
+            "health": "up",
+        },
+    ).status_code == 201
+
+    selected = client.get("/v1/groups/g1/select")
+    assert selected.status_code == 200
+    assert selected.json()["id"] == "v2"
+
+    assert client.post(
+        "/v1/vips/v2/health", json={"health": "down"}
+    ).status_code == 200
+    assert client.get("/v1/groups/g1/select").json()["id"] == "v1"
+
+    commit = client.post(
+        "/v1/commits",
+        json={
+            "quote_id": quote_id,
+            "payer_id": "npub1test",
+            "idempotency_key": "group-settle",
+        },
+    ).json()
+    lease_id = commit["leases"][0]["id"]
+    commit_id = commit["commit"]["id"]
+    client.post(
+        "/v1/meters",
+        json={"lease_id": lease_id, "direction": "egress", "bytes": 100},
+    )
+    receipt = client.post(
+        "/v1/receipts",
+        json={"commit_id": commit_id, "lease_id": lease_id},
+    ).json()
+
+    split = client.get("/v1/groups/g1/settlement")
+    assert split.status_code == 200
+    assert split.json() == {"p1": receipt["msat"]}
+
+
 def test_api_errors(client: TestClient) -> None:
     assert client.get("/v1/quotes/missing").status_code == 404
     quote_id = _seed(client)
