@@ -60,6 +60,10 @@ def test_render_table_combines_plans() -> None:
     assert script.count("dnat to 10.0.0.2:8080") == 2
     with pytest.raises(ValueError):
         render_table([])
+    one.mark = 7
+    two.mark = 7
+    with pytest.raises(ValueError):
+        render_table([one, two])
 
 
 def test_prepare_apply_and_remove(tmp_path) -> None:

@@ -10,11 +10,11 @@ that is an explicit operator action after review.
 table inet tollgate_ingress {
 	chain prerouting {
 		type nat hook prerouting priority dstnat; policy accept;
-		ip daddr 203.0.113.10 tcp dport 10000 counter dnat to 10.0.0.2:8080 comment "lease lease-abc"
+		ip daddr 203.0.113.10 tcp dport 10000 counter ct mark set 0xccd9aaa5 dnat to 10.0.0.2:8080 comment "lease lease-abc"
 	}
 	chain postrouting {
 		type filter hook postrouting priority srcnat; policy accept;
-		ct original ip daddr 203.0.113.10 ct original proto-dst 10000 counter comment "lease lease-abc egress"
+		ct direction reply ct mark 0xccd9aaa5 counter comment "lease lease-abc egress"
 	}
 }
 ```
@@ -87,8 +87,10 @@ tollgate-ingress --db ingress.db counter-sync --file nft.json --record
 A counter whose lease no longer exists is reported in `errors` and skipped.
 
 The prerouting counter measures the public→target direction (ingress). The
-postrouting `ct original` counter measures the return path (egress) for the
-same public flow. `counter-sync` records both directions in the meter.
+prerouting rule sets a conntrack mark derived from the lease id; the
+postrouting `ct direction reply` rule matches that mark and counts only return
+packets (egress). `counter-sync` records both directions in the meter. A mark
+collision between two leases is rejected when a combined ruleset is rendered.
 
 ## API
 

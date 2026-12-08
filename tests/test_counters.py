@@ -108,6 +108,33 @@ def test_parse_and_sum() -> None:
     ]
 
 
+def test_rule_level_comment_shape() -> None:
+    payload = {
+        "nftables": [
+            {
+                "rule": {
+                    "comment": "lease lease-real",
+                    "expr": [{"counter": {"packets": 2, "bytes": 120}}],
+                }
+            },
+            {
+                "rule": {
+                    "comment": "lease lease-real egress",
+                    "expr": [{"counter": {"packets": 3, "bytes": 180}}],
+                }
+            },
+        ]
+    }
+    assert parse_nft_json(payload) == [
+        LeaseCounter(
+            lease_id="lease-real", bytes=180, packets=3, direction="egress"
+        ),
+        LeaseCounter(
+            lease_id="lease-real", bytes=120, packets=2, direction="ingress"
+        ),
+    ]
+
+
 def test_read_file_and_record(tmp_path) -> None:
     db, lease = make_store(tmp_path)
     path = tmp_path / "nft.json"

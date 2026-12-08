@@ -39,12 +39,11 @@ def make_lease(protocol=Protocol.TCP, start=10000, end=10000):
 def test_single_port_rule() -> None:
     script = render_forward(make_lease(), "10.0.0.2", target_port=8080)
     assert "table inet tollgate_ingress {" in script
-    assert (
-        "ip daddr 203.0.113.10 tcp dport 10000 "
-        "counter dnat to 10.0.0.2:8080 comment \"lease lease-abc\""
-    ) in script
+    assert "ip daddr 203.0.113.10 tcp dport 10000" in script
+    assert "ct mark set 0x" in script
+    assert "dnat to 10.0.0.2:8080 comment \"lease lease-abc\"" in script
     assert "chain postrouting {" in script
-    assert "ct original ip daddr 203.0.113.10" in script
+    assert "ct mark 0x" in script
     assert "lease lease-abc egress" in script
 
 
@@ -52,19 +51,18 @@ def test_ipv6_fips_rule() -> None:
     lease = make_lease()
     lease.public_ip = "2001:db8::10"
     script = render_forward(lease, "fd00::1", target_port=8080)
-    assert (
-        "ip6 daddr 2001:db8::10 tcp dport 10000 "
-        "counter dnat to [fd00::1]:8080"
-    ) in script
-    assert "ct original ip6 daddr 2001:db8::10" in script
+    assert "ip6 daddr 2001:db8::10 tcp dport 10000" in script
+    assert "ct mark set 0x" in script
+    assert "dnat to [fd00::1]:8080" in script
     assert "lease lease-abc egress" in script
 
 
 def test_range_and_any_protocol() -> None:
     lease = make_lease(Protocol.ANY, 10000, 10005)
     script = render_forward(lease, "10.0.0.2", target_port=8080)
-    assert "tcp dport 10000-10005 counter dnat to 10.0.0.2:8080-8085" in script
-    assert "udp dport 10000-10005 counter dnat to 10.0.0.2:8080-8085" in script
+    assert "tcp dport 10000-10005" in script
+    assert "udp dport 10000-10005" in script
+    assert "dnat to 10.0.0.2:8080-8085" in script
 
 
 def test_invalid_plans() -> None:
@@ -99,6 +97,8 @@ def test_invalid_plans() -> None:
         render_nftables(
             ForwardPlan(**{**base, "port_end": 10005, "target_port_end": 8081})
         )
+    with pytest.raises(ValueError):
+        render_nftables(ForwardPlan(**{**base, "mark": 0}))
 
 
 def test_nft_syntax(tmp_path) -> None:
