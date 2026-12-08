@@ -76,3 +76,96 @@ def test_cli_flow(tmp_path, capsys) -> None:
     lease_id = listed["leases"][0]["id"]
     released = run(["--db", db, "lease-release", "--id", lease_id], capsys)
     assert released["lease"]["state"] == "revoked"
+
+
+def test_cli_commerce_flow(tmp_path, capsys) -> None:
+    db = str(tmp_path / "commerce.db")
+
+    run(["--db", db, "init"], capsys)
+    run(["--db", db, "provider-add", "--id", "p1", "--name", "Test"], capsys)
+    run(
+        [
+            "--db",
+            db,
+            "service-add",
+            "--id",
+            "s1",
+            "--provider",
+            "p1",
+            "--type",
+            "ingress",
+            "--protocol",
+            "tcp",
+            "--public-ip",
+            "203.0.113.10",
+            "--port-start",
+            "10000",
+            "--port-end",
+            "10000",
+            "--target",
+            "fd00::1:8080",
+        ],
+        capsys,
+    )
+    quote = run(
+        [
+            "--db",
+            db,
+            "quote-create",
+            "--service",
+            "s1",
+            "--price-msat",
+            "1000",
+            "--rate-msat-per-byte",
+            "2",
+            "--ttl",
+            "300",
+        ],
+        capsys,
+    )
+    quote_id = quote["quote"]["id"]
+    commit = run(
+        [
+            "--db",
+            db,
+            "commit-create",
+            "--quote",
+            quote_id,
+            "--payer",
+            "npub1test",
+            "--idempotency-key",
+            "idem-cli",
+        ],
+        capsys,
+    )
+    lease_id = commit["leases"][0]["id"]
+    commit_id = commit["commit"]["id"]
+
+    run(
+        [
+            "--db",
+            db,
+            "meter-record",
+            "--lease",
+            lease_id,
+            "--direction",
+            "egress",
+            "--bytes",
+            "100",
+        ],
+        capsys,
+    )
+    receipt = run(
+        [
+            "--db",
+            db,
+            "receipt-create",
+            "--commit",
+            commit_id,
+            "--lease",
+            lease_id,
+        ],
+        capsys,
+    )
+    assert receipt["receipt"]["bytes_out"] == 100
+    assert receipt["receipt"]["msat"] == 1200

@@ -6,14 +6,29 @@ entitlement and the HTTP/MCP API are the next slices.
 """
 
 from .allocator import Conflict, LeaseAllocator, LeaseError, NoPortAvailable, NotFound
+from .commerce import (
+    CommitManager,
+    CommerceError,
+    MeterStore,
+    QuoteExpired,
+    QuoteManager,
+    QuoteNotOpen,
+    ReceiptManager,
+)
 from .dns import DnsProvider, DnsReconciler, JsonFileDns, MemoryDns
 from .models import (
+    Commit,
     DnsRecord,
     DnsRecordType,
     Lease,
     LeaseState,
+    Meter,
+    MeterDirection,
     Protocol,
     Provider,
+    Quote,
+    QuoteState,
+    Receipt,
     ReconcileResult,
     Service,
     ServiceType,
@@ -24,6 +39,9 @@ from .models import (
 from .store import Store
 
 __all__ = [
+    "Commit",
+    "CommitManager",
+    "CommerceError",
     "Conflict",
     "DnsProvider",
     "DnsReconciler",
@@ -35,10 +53,20 @@ __all__ = [
     "LeaseError",
     "LeaseState",
     "MemoryDns",
+    "Meter",
+    "MeterDirection",
+    "MeterStore",
     "NoPortAvailable",
     "NotFound",
     "Protocol",
     "Provider",
+    "Quote",
+    "QuoteExpired",
+    "QuoteManager",
+    "QuoteNotOpen",
+    "QuoteState",
+    "Receipt",
+    "ReceiptManager",
     "ReconcileResult",
     "Service",
     "ServiceType",

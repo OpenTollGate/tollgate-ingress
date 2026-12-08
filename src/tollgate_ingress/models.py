@@ -53,6 +53,17 @@ class LeaseState(str, Enum):
     REVOKED = "revoked"
 
 
+class QuoteState(str, Enum):
+    OPEN = "open"
+    COMMITTED = "committed"
+    EXPIRED = "expired"
+
+
+class MeterDirection(str, Enum):
+    INGRESS = "ingress"
+    EGRESS = "egress"
+
+
 class DnsRecordType(str, Enum):
     A = "A"
     AAAA = "AAAA"
@@ -136,6 +147,61 @@ class Lease:
         if self.quota_bytes <= 0:
             return None
         return max(0, self.quota_bytes - self.used_bytes)
+
+
+@dataclass
+class Quote:
+    """A priced offer for a service, before the payer commits."""
+
+    id: str
+    service_id: str
+    provider_id: str
+    price_msat: int
+    rate_msat_per_byte: int = 0
+    unit: str = "byte"
+    amount: int = 0
+    package: str = ""
+    state: QuoteState = QuoteState.OPEN
+    expires_at: datetime | None = None
+    created_at: datetime = field(default_factory=utcnow)
+
+
+@dataclass
+class Commit:
+    """An atomic purchase of one or more leases against a quote."""
+
+    id: str
+    quote_id: str
+    payer_id: str
+    idempotency_key: str
+    state: str = "committed"
+    created_at: datetime = field(default_factory=utcnow)
+
+
+@dataclass
+class Meter:
+    """Directional usage for one lease."""
+
+    lease_id: str
+    direction: MeterDirection
+    bytes: int = 0
+    connections: int = 0
+    updated_at: datetime = field(default_factory=utcnow)
+
+
+@dataclass
+class Receipt:
+    """A leg-attributed snapshot of usage and price."""
+
+    id: str
+    commit_id: str
+    lease_id: str
+    provider_id: str
+    bytes_in: int
+    bytes_out: int
+    msat: int
+    signature: str = ""
+    created_at: datetime = field(default_factory=utcnow)
 
 
 @dataclass

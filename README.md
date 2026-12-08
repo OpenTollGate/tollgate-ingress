@@ -4,9 +4,9 @@ Control plane and node agent for **paid public ingress**: port leases, DNS/TLS,
 per-service metering, Cashu packages, and multi-WAN bonding on Ubuntu and
 OpenWrt.
 
-Status: **`node_bond` + control-plane lease/DNS core implemented (2026-12-08).**
-The FIPS/WireGuard ingress data planes, Cashu/L402 entitlement, quote/commit,
-metering, and the HTTP/MCP API are designed in
+Status: **`node_bond` + control-plane lease/DNS/quote/commit/meter/receipt core
+implemented (2026-12-08).** The FIPS/WireGuard ingress data planes, Cashu/L402
+settlement, and the HTTP/MCP API are designed in
 [`docs/PLAN.md`](docs/PLAN.md) and tracked there as checklist items.
 
 ## What is here
@@ -92,10 +92,15 @@ and the DNS projection of that lease.
   records.
 - `LeaseAllocator` — one `BEGIN IMMEDIATE` check-and-insert; unique per
   `(public_ip, protocol, overlapping range)`; TTL, quota, release and renew.
+- `QuoteManager` / `CommitManager` — priced offer, atomic purchase, expiry and
+  idempotency; replaying a key returns the original commit and lease.
+- `MeterStore` / `ReceiptManager` — directional bytes and connections, quota
+  exhaustion, and a receipt total ready for Cashu settlement.
 - `DnsReconciler` — `A`/`AAAA`, an ownership `TXT`, optional `PTR`; creates,
   updates, and deletes only owned records after a grace period.
 - CLI — `provider-add`, `service-add`, `lease-allocate`, `lease-list`,
-  `lease-release`, `lease-renew`, `dns-reconcile`.
+  `lease-release`, `lease-renew`, `quote-create`, `commit-create`,
+  `meter-record`, `receipt-create`, `dns-reconcile`.
 
 ```sh
 python3 -m pip install -e .
@@ -108,6 +113,14 @@ tollgate-ingress --db ingress.db service-add \
   --target fd00::1:8080 --dns-name home.ingress.example
 tollgate-ingress --db ingress.db lease-allocate \
   --service web --payer npub1example --ttl 3600
+tollgate-ingress --db ingress.db quote-create \
+  --service web --price-msat 1000 --rate-msat-per-byte 2 --ttl 300
+tollgate-ingress --db ingress.db commit-create \
+  --quote quote-... --payer npub1example --idempotency-key order-1
+tollgate-ingress --db ingress.db meter-record \
+  --lease lease-... --direction egress --bytes 100
+tollgate-ingress --db ingress.db receipt-create \
+  --commit commit-... --lease lease-...
 tollgate-ingress --db ingress.db dns-reconcile \
   --zone ingress.example --dns-file dns.json
 ```

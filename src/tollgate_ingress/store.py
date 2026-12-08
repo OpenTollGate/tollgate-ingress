@@ -14,13 +14,19 @@ from pathlib import Path
 from typing import Iterator
 
 from .models import (
+    Commit,
     DnsRecord,
     DnsRecordType,
     Endpoint,
     Lease,
     LeaseState,
+    Meter,
+    MeterDirection,
     Protocol,
     Provider,
+    Quote,
+    QuoteState,
+    Receipt,
     Service,
     ServiceType,
     from_iso,
@@ -89,6 +95,56 @@ CREATE TABLE IF NOT EXISTS leases (
 CREATE INDEX IF NOT EXISTS idx_leases_overlap
     ON leases(public_ip, protocol, port_start, port_end);
 CREATE INDEX IF NOT EXISTS idx_leases_state ON leases(state);
+
+CREATE TABLE IF NOT EXISTS quotes (
+    id TEXT PRIMARY KEY,
+    service_id TEXT NOT NULL REFERENCES services(id),
+    provider_id TEXT NOT NULL,
+    price_msat INTEGER NOT NULL DEFAULT 0,
+    rate_msat_per_byte INTEGER NOT NULL DEFAULT 0,
+    unit TEXT NOT NULL DEFAULT 'byte',
+    amount INTEGER NOT NULL DEFAULT 0,
+    package TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT 'open',
+    expires_at TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS commits (
+    id TEXT PRIMARY KEY,
+    quote_id TEXT NOT NULL REFERENCES quotes(id),
+    payer_id TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL UNIQUE,
+    state TEXT NOT NULL DEFAULT 'committed',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS commit_leases (
+    commit_id TEXT NOT NULL REFERENCES commits(id),
+    lease_id TEXT NOT NULL REFERENCES leases(id),
+    PRIMARY KEY (commit_id, lease_id)
+);
+
+CREATE TABLE IF NOT EXISTS meters (
+    lease_id TEXT NOT NULL REFERENCES leases(id),
+    direction TEXT NOT NULL,
+    bytes INTEGER NOT NULL DEFAULT 0,
+    connections INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (lease_id, direction)
+);
+
+CREATE TABLE IF NOT EXISTS receipts (
+    id TEXT PRIMARY KEY,
+    commit_id TEXT NOT NULL REFERENCES commits(id),
+    lease_id TEXT NOT NULL REFERENCES leases(id),
+    provider_id TEXT NOT NULL,
+    bytes_in INTEGER NOT NULL DEFAULT 0,
+    bytes_out INTEGER NOT NULL DEFAULT 0,
+    msat INTEGER NOT NULL DEFAULT 0,
+    signature TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS dns_records (
     zone TEXT NOT NULL,
@@ -379,6 +435,218 @@ class Store:
         )
         return cursor.rowcount
 
+    # --- quotes ------------------------------------------------------------
+
+    def add_quote(self, quote: Quote) -> Quote:
+        self.conn.execute(
+            """
+            INSERT INTO quotes
+                (id, service_id, provider_id, price_msat, rate_msat_per_byte,
+                 unit, amount, package, state, expires_at, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                quote.id,
+                quote.service_id,
+                quote.provider_id,
+                quote.price_msat,
+                quote.rate_msat_per_byte,
+                quote.unit,
+                quote.amount,
+                quote.package,
+                quote.state.value,
+                to_iso(quote.expires_at),
+                to_iso(quote.created_at),
+            ),
+        )
+        return quote
+
+    def get_quote(self, quote_id: str) -> Quote | None:
+        row = self.conn.execute(
+            "SELECT * FROM quotes WHERE id = ?", (quote_id,)
+        ).fetchone()
+        return self._quote(row) if row else None
+
+    def list_quotes(self, state: QuoteState | str | None = None) -> list[Quote]:
+        if state is None:
+            rows = self.conn.execute(
+                "SELECT * FROM quotes ORDER BY created_at, id"
+            ).fetchall()
+        else:
+            value = state.value if isinstance(state, QuoteState) else str(state)
+            rows = self.conn.execute(
+                "SELECT * FROM quotes WHERE state = ? ORDER BY created_at, id",
+                (value,),
+            ).fetchall()
+        return [self._quote(row) for row in rows]
+
+    def set_quote_state(
+        self, quote_id: str, state: QuoteState | str
+    ) -> Quote | None:
+        value = state.value if isinstance(state, QuoteState) else str(state)
+        self.conn.execute(
+            "UPDATE quotes SET state = ? WHERE id = ?", (value, quote_id)
+        )
+        return self.get_quote(quote_id)
+
+    def expire_quotes(self, now=None) -> int:
+        when = now or utcnow()
+        cursor = self.conn.execute(
+            """
+            UPDATE quotes
+            SET state = ?
+            WHERE state = ?
+              AND expires_at IS NOT NULL
+              AND expires_at <= ?
+            """,
+            (QuoteState.EXPIRED.value, QuoteState.OPEN.value, to_iso(when)),
+        )
+        return cursor.rowcount
+
+    # --- commits -----------------------------------------------------------
+
+    def add_commit(self, commit: Commit) -> Commit:
+        self.conn.execute(
+            """
+            INSERT INTO commits
+                (id, quote_id, payer_id, idempotency_key, state, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                commit.id,
+                commit.quote_id,
+                commit.payer_id,
+                commit.idempotency_key,
+                commit.state,
+                to_iso(commit.created_at),
+            ),
+        )
+        return commit
+
+    def get_commit(self, commit_id: str) -> Commit | None:
+        row = self.conn.execute(
+            "SELECT * FROM commits WHERE id = ?", (commit_id,)
+        ).fetchone()
+        return self._commit(row) if row else None
+
+    def get_commit_by_idempotency(self, key: str) -> Commit | None:
+        row = self.conn.execute(
+            "SELECT * FROM commits WHERE idempotency_key = ?", (key,)
+        ).fetchone()
+        return self._commit(row) if row else None
+
+    def list_commits(self) -> list[Commit]:
+        rows = self.conn.execute(
+            "SELECT * FROM commits ORDER BY created_at, id"
+        ).fetchall()
+        return [self._commit(row) for row in rows]
+
+    def link_commit_lease(self, commit_id: str, lease_id: str) -> None:
+        self.conn.execute(
+            "INSERT INTO commit_leases (commit_id, lease_id) VALUES (?, ?)",
+            (commit_id, lease_id),
+        )
+
+    def list_commit_leases(self, commit_id: str) -> list[Lease]:
+        rows = self.conn.execute(
+            """
+            SELECT leases.*
+            FROM leases
+            JOIN commit_leases ON commit_leases.lease_id = leases.id
+            WHERE commit_leases.commit_id = ?
+            ORDER BY leases.created_at, leases.id
+            """,
+            (commit_id,),
+        ).fetchall()
+        return [self._lease(row) for row in rows]
+
+    # --- meters ------------------------------------------------------------
+
+    def upsert_meter(self, meter: Meter) -> Meter:
+        self.conn.execute(
+            """
+            INSERT INTO meters
+                (lease_id, direction, bytes, connections, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(lease_id, direction) DO UPDATE SET
+                bytes = meters.bytes + excluded.bytes,
+                connections = meters.connections + excluded.connections,
+                updated_at = excluded.updated_at
+            """,
+            (
+                meter.lease_id,
+                meter.direction.value,
+                meter.bytes,
+                meter.connections,
+                to_iso(meter.updated_at),
+            ),
+        )
+        updated = self.get_meter(meter.lease_id, meter.direction)
+        assert updated is not None
+        return updated
+
+    def get_meter(
+        self, lease_id: str, direction: MeterDirection | str
+    ) -> Meter | None:
+        value = (
+            direction.value
+            if isinstance(direction, MeterDirection)
+            else str(direction)
+        )
+        row = self.conn.execute(
+            "SELECT * FROM meters WHERE lease_id = ? AND direction = ?",
+            (lease_id, value),
+        ).fetchone()
+        return self._meter(row) if row else None
+
+    def list_meters(self, lease_id: str | None = None) -> list[Meter]:
+        if lease_id:
+            rows = self.conn.execute(
+                "SELECT * FROM meters WHERE lease_id = ? ORDER BY direction",
+                (lease_id,),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT * FROM meters ORDER BY lease_id, direction"
+            ).fetchall()
+        return [self._meter(row) for row in rows]
+
+    # --- receipts ----------------------------------------------------------
+
+    def add_receipt(self, receipt: Receipt) -> Receipt:
+        self.conn.execute(
+            """
+            INSERT INTO receipts
+                (id, commit_id, lease_id, provider_id, bytes_in, bytes_out,
+                 msat, signature, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                receipt.id,
+                receipt.commit_id,
+                receipt.lease_id,
+                receipt.provider_id,
+                receipt.bytes_in,
+                receipt.bytes_out,
+                receipt.msat,
+                receipt.signature,
+                to_iso(receipt.created_at),
+            ),
+        )
+        return receipt
+
+    def list_receipts(self, commit_id: str | None = None) -> list[Receipt]:
+        if commit_id:
+            rows = self.conn.execute(
+                "SELECT * FROM receipts WHERE commit_id = ? ORDER BY created_at, id",
+                (commit_id,),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT * FROM receipts ORDER BY created_at, id"
+            ).fetchall()
+        return [self._receipt(row) for row in rows]
+
     # --- DNS projection ----------------------------------------------------
 
     def upsert_dns_record(self, record: DnsRecord) -> DnsRecord:
@@ -428,7 +696,17 @@ class Store:
         )
 
     def counts(self) -> dict[str, int]:
-        tables = ("providers", "services", "endpoints", "leases", "dns_records")
+        tables = (
+            "providers",
+            "services",
+            "endpoints",
+            "leases",
+            "quotes",
+            "commits",
+            "meters",
+            "receipts",
+            "dns_records",
+        )
         return {
             table: self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
             for table in tables
@@ -510,4 +788,55 @@ class Store:
             lease_id=row["lease_id"],
             owned=bool(row["owned"]),
             updated_at=from_iso(row["updated_at"]),
+        )
+
+    @staticmethod
+    def _quote(row: sqlite3.Row) -> Quote:
+        return Quote(
+            id=row["id"],
+            service_id=row["service_id"],
+            provider_id=row["provider_id"],
+            price_msat=row["price_msat"],
+            rate_msat_per_byte=row["rate_msat_per_byte"],
+            unit=row["unit"],
+            amount=row["amount"],
+            package=row["package"],
+            state=QuoteState(row["state"]),
+            expires_at=from_iso(row["expires_at"]),
+            created_at=from_iso(row["created_at"]),
+        )
+
+    @staticmethod
+    def _commit(row: sqlite3.Row) -> Commit:
+        return Commit(
+            id=row["id"],
+            quote_id=row["quote_id"],
+            payer_id=row["payer_id"],
+            idempotency_key=row["idempotency_key"],
+            state=row["state"],
+            created_at=from_iso(row["created_at"]),
+        )
+
+    @staticmethod
+    def _meter(row: sqlite3.Row) -> Meter:
+        return Meter(
+            lease_id=row["lease_id"],
+            direction=MeterDirection(row["direction"]),
+            bytes=row["bytes"],
+            connections=row["connections"],
+            updated_at=from_iso(row["updated_at"]),
+        )
+
+    @staticmethod
+    def _receipt(row: sqlite3.Row) -> Receipt:
+        return Receipt(
+            id=row["id"],
+            commit_id=row["commit_id"],
+            lease_id=row["lease_id"],
+            provider_id=row["provider_id"],
+            bytes_in=row["bytes_in"],
+            bytes_out=row["bytes_out"],
+            msat=row["msat"],
+            signature=row["signature"],
+            created_at=from_iso(row["created_at"]),
         )
