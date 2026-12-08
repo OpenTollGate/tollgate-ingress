@@ -65,12 +65,12 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   health/selection, provider groups/VIPs, ingress agent/synthetic probe,
   nftables forward renderer (IPv4/IPv6), nftables applier, nftables counter
   export, WireGuard/FIPS profile renderers, WireGuard peer applier, MCP stdio
-  server, a probe systemd timer/alert wrapper, the FIPS route applier, and the
-  MicroVpn/Shc allocation adapters; 110 tests (+1 privileged nft skip) in
-  `src/tollgate_ingress` and `tests/`; documented in
-  `docs/CONTROL-PLANE.md`, `docs/INGRESS-AGENT.md`, `docs/DATAPLANE.md`,
-  `docs/PROFILES.md`, `docs/ADAPTERS.md`, `docs/MCP.md` and
-  `docs/VERIFICATION.md`.
+  server, a probe systemd timer/alert wrapper, the FIPS route applier,
+  MicroVpn/Shc allocation adapters, and a Cashu command gateway; 112 tests
+  (+1 privileged nft skip) in `src/tollgate_ingress` and `tests/`;
+  documented in `docs/CONTROL-PLANE.md`, `docs/INGRESS-AGENT.md`,
+  `docs/DATAPLANE.md`, `docs/PROFILES.md`, `docs/ADAPTERS.md`, `docs/MCP.md`
+  and `docs/VERIFICATION.md`.
 - `node_bond` TUN/TPROXY mode: `ss-redir`, nftables output redirect, forwarded
   TPROXY, fwmark/local route, server/local-subnet exclusions, and
   `nft -c` validation; documented in `docs/NODE-BOND.md`.
@@ -623,6 +623,8 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [x] FIPS route applier: `ip -6 route replace/del` to `fd00::/8`, dry-run by
       default.
 - [x] MicroVpn/Shc allocation adapters; flagged the 64-client port-space limit.
+- [x] Cashu command gateway (wallet CLI via env + JSON); native NUT-03 client
+      remains blocked on a mint endpoint and buildable library.
 - [x] Checklist converted to this live tracker.
 
 ### Next (unblocked, in order)
@@ -647,6 +649,10 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 
 - [ ] Protocol drafts #67/#65/#66 — maintainer review/merge; do not merge
       unilaterally.
+- [ ] Native Cashu mint adapter — needs a mint endpoint and a buildable
+      secp256k1/Cashu library (the `cashu` PyPI build fails here).
+- [ ] Real `node_bond` paid-server run — needs server credentials.
+- [ ] Fleet ingress host apply — needs a designated host.
 - [ ] SHC VPN Cashu/L402 PR — private backend access.
 - [ ] E2-R/E5 billing gate — no billing until green.
 - [ ] House-LAN cable — physical dependency.

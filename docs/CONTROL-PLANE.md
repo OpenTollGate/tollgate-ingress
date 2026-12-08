@@ -83,6 +83,20 @@ failed attempt can be retried with a new token.
 `CashuGateway.redeem` (a NUT-03 swap or a Lightning-backed payment) and returns
 the same `CashuResult`.
 
+`CommandCashuGateway` delegates to an operator-provided wallet command. The
+command receives `CASHU_TOKEN` and `CASHU_AMOUNT_MSAT` in its environment (not
+on the command line) and prints `{"ok": true, "mint": "...", ...}`:
+
+```sh
+tollgate-ingress --db ingress.db settle-receipt \
+  --receipt receipt-... \
+  --token-file token.txt \
+  --command /usr/local/bin/wallet-redeem
+```
+
+A native NUT-03 client is still the pending piece; it needs a mint endpoint and
+a buildable secp256k1/Cashu library.
+
 ## DNS projection
 
 For each active lease with a `dns_name`:
