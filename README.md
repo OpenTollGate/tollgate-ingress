@@ -11,11 +11,12 @@ gateway and test-only mint/wallet deployment, the ingress agent/synthetic
 probe, the nftables forward renderer/applier, nftables counter export, the
 WireGuard/FIPS profile renderers, the WireGuard peer and FIPS route appliers,
 the MicroVpn/Shc allocation adapters, a pinned native Cashu wallet container,
-the MCP stdio server, the probe timer/alert wrapper, a public-ingress dogfood
-on `hermes-nvme`, and a real two-subflow `node_bond` measurement against the
-OMR server implemented (2026-12-08).** Permanent ingress deployment, billing
-(after E2-R), and a funded production Cashu mint with a NUT-03 swap call
-remain.
+a real Nutshell mint with native NUT-03 redemption, the MCP stdio server, the
+probe timer/alert wrapper, a public-ingress dogfood on `hermes-nvme`, a real
+two-subflow `node_bond` measurement against the OMR server, and a ConWrt
+`paid-ingress` hardware apply through the OMR `vpn` zone implemented
+(2026-12-09).** Permanent ingress deployment, billing (after E2-R), and a
+Lightning-funded production mint remain.
 
 ## What is here
 

@@ -1,0 +1,26 @@
+#!/bin/sh
+# Host-side wrapper: redeem a Cashu token with a native NUT-03 swap.
+#
+# The control plane's CommandCashuGateway exports CASHU_TOKEN and
+# CASHU_AMOUNT_MSAT. The wallet keeps its seed and received proofs in a
+# persistent host directory; the token never appears on the command line.
+set -eu
+
+IMAGE="${CASHU_WALLET_IMAGE:-tollgate/cashu-wallet:0.16.5-py312}"
+DATA_DIR="${CASHU_WALLET_DATA_DIR:-/var/lib/tollgate/cashu-wallet}"
+
+exec docker run --rm -i \
+  --network host \
+  --read-only \
+  --tmpfs /tmp \
+  --cap-drop ALL \
+  --security-opt no-new-privileges \
+  --entrypoint python3 \
+  -v "$DATA_DIR:/data" \
+  -e CASHU_TOKEN \
+  -e CASHU_AMOUNT_MSAT \
+  -e CASHU_EXPECTED_MINT \
+  -e CASHU_MINT_URL \
+  -e CASHU_WALLET_DB \
+  -e CASHU_REDEEM \
+  "$IMAGE" /redeem.py

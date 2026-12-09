@@ -1,0 +1,6 @@
+---
+- name: Deploy a test-only Nutshell mint (FakeWallet)
+  hosts: cashu_hosts
+  become: true
+  roles:
+    - cashu_mint
