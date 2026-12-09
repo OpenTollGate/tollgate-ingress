@@ -1,0 +1,32 @@
+---
+# node-exporter — fleet host metrics, scraped over FIPS from the
+# observability host.
+#
+# WHY PORT 9190, NOT 9100 (2026-12-09): :9100 is already in use on x280
+# (resource-monitor.py), on dq05 (loopback exporter) and on testserver2
+# (a docker-proxy binding), so a fleet-wide :9100 listener would either fail to
+# start or silently shadow an existing service. 9190 was measured FREE on every
+# fleet node before being chosen here. The observability host's own container
+# publishes node_exporter at 127.0.0.1:9190 for the same reason.
+node_exporter_port: 9190
+
+# Pinned binary. A floating "latest" would make the converge non-reproducible
+# and would let an upstream release alter the fleet's metrics without a diff.
+node_exporter_version: "1.9.1"
+node_exporter_arch: amd64
+node_exporter_sha256: "becb950ee80daa8ae7331d77966d94a611a79c3d7f0f6f4b2dfcc8d1da"
+node_exporter_url: >-
+  https://github.com/prometheus/node_exporter/releases/download/
+  v{{ node_exporter_version }}/node_exporter-{{ node_exporter_version }}.linux-{{ node_exporter_arch }}.tar.gz
+
+# Installed as a system unit: fleet metrics must be served before any user
+# logs in and survive a reboot without a lingering user session.
+node_exporter_user: node-exp
+
+# Which address may scrape us. Empty means loopback only (no FIPS listener),
+# which is the safe state for a node whose FIPS path is not yet provisioned.
+node_exporter_scrape_source: "{{ observability.scrape_source | default('') }}"
+
+# Where the exporter binds. Only the FIPS address is exposed; loopback and
+# other interfaces stay free for the existing local consumers on :9100.
+node_exporter_bind: "{{ addresses.fips | default('127.0.0.1') }}"

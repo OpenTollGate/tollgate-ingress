@@ -1,0 +1,9 @@
+---
+# Fleet host metrics: node_exporter on every node declared with the
+# node-exporter role. Runs before the observability stack converge so the
+# scrape targets exist when the store starts asking for them.
+- name: Fleet node exporters
+  hosts: node_exporter
+  become: true
+  roles:
+    - node-exporter

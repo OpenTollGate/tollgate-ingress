@@ -40,6 +40,10 @@ COST_MODELS = {"free", "flat", "metered"}
 WAN_KINDS = {"wired", "wifi", "cellular", "other"}
 WAN_PROTOS = {"dhcp", "static", "pppoe"}
 SERVICE_TYPES = {"ingress", "bonding", "egress"}
+ROUTER_KINDS = {"bond-client", "wan-gateway", "lab-router", "lab-vm", "other"}
+
+# Lowercase slug used for node and router names.
+_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 SECRET_KEY_RE = re.compile(
     r"(password|secret|token|nsec|private[_-]?key|api[_-]?key)$", re.IGNORECASE
@@ -127,6 +131,7 @@ def validate_site(data: dict[str, Any]) -> None:
             "bonds",
             "observability",
             "ingress",
+            "routers",
             "extensions",
             "domain",
         },
@@ -266,6 +271,7 @@ def validate_site(data: dict[str, Any]) -> None:
                 "mt6000_exporter_port",
                 "vps_exporter_tunnel_port",
                 "node_exporter_port",
+                "router_exporter_port",
                 "mt6000_tunnel",
                 "tls_pending_until",
             },
@@ -406,6 +412,34 @@ def validate_site(data: dict[str, Any]) -> None:
                         f"{where}.quote.price_msat_per_byte must be >= 0"
                     )
 
+        routers = spec.get("routers", [])
+        if not isinstance(routers, list):
+            raise SiteError("spec.routers must be a list")
+        seen_routers: set[str] = set()
+        for index, router in enumerate(routers):
+            where = f"spec.routers[{index}]"
+            router = _mapping(router, where)
+            _reject_unknown(
+                router,
+                {"name", "address", "kind", "labgrid", "ssh_port", "note"},
+                where,
+            )
+            name = router.get("name")
+            if not isinstance(name, str) or not _NAME_RE.match(name):
+                raise SiteError(f"{where}.name must be a lowercase slug")
+            if name in seen_routers:
+                raise SiteError(f"{where}.name duplicates router {name!r}")
+            seen_routers.add(name)
+            if "address" not in router:
+                raise SiteError(f"{where}.address is required")
+            _ip(router["address"], f"{where}.address")
+            if "kind" in router and router["kind"] not in ROUTER_KINDS:
+                raise SiteError(
+                    f"{where}.kind must be one of {sorted(ROUTER_KINDS)}"
+                )
+            if "labgrid" in router and not isinstance(router["labgrid"], bool):
+                raise SiteError(f"{where}.labgrid must be a boolean")
+
     _reject_literal_secrets(data)
 
 
@@ -428,11 +462,13 @@ def render_site(site: dict[str, Any], out_dir: str | Path) -> dict[str, Path]:
 
     files: dict[str, Path] = {}
 
+    routers = spec.get("routers", [])
+
     scrape: dict[str, Any] | None = None
     observability_vars: dict[str, Any] = {}
     if obs:
         scrape = _render_scrape(
-            nodes, obs, site["metadata"]["name"], ingress
+            nodes, obs, site["metadata"]["name"], ingress, routers
         )
         observability_vars = _render_observability_vars(nodes, obs)
 
@@ -445,6 +481,7 @@ def render_site(site: dict[str, Any], out_dir: str | Path) -> dict[str, Path]:
         "nodes": nodes,
         "wan_legs": spec.get("wan_legs", []),
         "bonds": spec.get("bonds", []),
+        "routers": routers,
         "observability": obs,
         "ingress": ingress,
         **observability_vars,
@@ -474,6 +511,10 @@ def render_site(site: dict[str, Any], out_dir: str | Path) -> dict[str, Path]:
 
     if obs and scrape is not None:
         files["scrape"] = _write(out / "observability" / "scrape.yml", _dump(scrape))
+        files["router_inventory"] = _write(
+            out / "observability" / "router-inventory.yml",
+            _dump({"routers": _render_router_inventory(nodes, routers)}),
+        )
         files["caddy"] = _write(
             out / "observability" / "Caddyfile.d" / "site.caddy",
             _render_caddy(byname=by_name, obs=obs),
@@ -569,11 +610,38 @@ def _inventory_line(node: dict[str, Any]) -> str:
     return " ".join(parts)
 
 
+def _render_router_inventory(
+    nodes: list[dict[str, Any]], routers: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Flatten the declared routers into the probe's input list.
+
+    ``labgrid`` routers are reachable only through the labgrid exporter on the
+    bond-exporter node, so they carry ``via`` so the probe knows to go through
+    the serial/network proxy rather than expect a direct ICMP path.
+    """
+
+    out: list[dict[str, Any]] = []
+    for router in routers:
+        entry: dict[str, Any] = {
+            "name": router["name"],
+            "address": router["address"],
+            "kind": router.get("kind", "other"),
+            "labgrid": bool(router.get("labgrid", False)),
+        }
+        if router.get("ssh_port"):
+            entry["ssh_port"] = router["ssh_port"]
+        if router.get("note"):
+            entry["note"] = router["note"]
+        out.append(entry)
+    return sorted(out, key=lambda item: item["name"])
+
+
 def _render_scrape(
     nodes: list[dict[str, Any]],
     obs: dict[str, Any],
     site_name: str,
     ingress: dict[str, Any] | None = None,
+    routers: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     by_name = {node["name"]: node for node in nodes}
     exporter_nodes = [
@@ -671,6 +739,57 @@ def _render_scrape(
                 ],
             }
         )
+    fleet_nodes = [
+        node
+        for node in nodes
+        if "node-exporter" in node.get("roles", [])
+    ]
+    if fleet_nodes:
+        fleet_port = obs.get("node_exporter_port", 9190)
+        scrape_configs.append(
+            {
+                "job_name": "fleet",
+                "static_configs": [
+                    {
+                        "targets": [
+                            _bracket_target(node["addresses"]["fips"], fleet_port)
+                        ],
+                        "labels": {
+                            **labels,
+                            "node": node["name"],
+                            "role": "fleet-node",
+                        },
+                    }
+                    for node in sorted(fleet_nodes, key=lambda n: n["name"])
+                ],
+            }
+        )
+
+    router_targets = _render_router_inventory(nodes, routers or [])
+    if router_targets:
+        # One probe process on the observability host fans out over SSH/ICMP to
+        # every router (including the labgrid-managed ones), so Prometheus sees
+        # a single scrape target and the router list stays declarative.
+        scrape_configs.append(
+            {
+                "job_name": "routers",
+                "metrics_path": "/metrics",
+                "scrape_timeout": "20s",
+                "static_configs": [
+                    {
+                        "targets": [
+                            f"127.0.0.1:{obs.get('router_exporter_port', 9103)}"
+                        ],
+                        "labels": {
+                            **labels,
+                            "node": obs_node.get("name", "observability"),
+                            "role": "router-lab",
+                        },
+                    }
+                ],
+            }
+        )
+
     return {"scrape_configs": scrape_configs}
 
 
