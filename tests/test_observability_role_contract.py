@@ -17,27 +17,29 @@ def test_dashboard_is_valid_and_provisionable():
     data = json.loads(DASHBOARD.read_text())
     assert data["uid"] == "mt6000-bond"
     assert data["title"] == "MT6000 Multi-WAN Bond"
-    assert len(data["panels"]) == 41
+    assert len(data["panels"]) == 29
     titles = {panel["title"] for panel in data["panels"]}
     for needle in (
-        "MT6000 CPU",
-        "VPS CPU",
+        "Links down",
+        "Active WANs (of 3)",
+        "Total RX (Mbit/s)",
+        "Total TX (Mbit/s)",
+        "Transferred (range)",
         "Client headroom",
-        "Network topology",
+        "MPTCP endpoints",
+        "Scrape health",
+        "Link status, share and health",
+        "Total aggregate throughput (Mbit/s)",
+        "Per-link share (RX %)",
         "Per-link RX (Mbit/s)",
         "Per-link TX (Mbit/s)",
         "Per-leg latency (ms)",
         "Per-leg loss (%)",
         "Link rate (Mbit/s)",
         "Client AP PHY (Mbit/s)",
-        "Wired / WiFi utilization (0-1)",
-        "Ingress leases",
-        "Ingress receipts",
+        "MT6000 CPU",
+        "VPS CPU",
         "Scrape / mesh health",
-        "Total RX (Mbit/s)",
-        "Total aggregate throughput (Mbit/s)",
-        "Per-link share (RX %)",
-        "Per-link share and health",
     ):
         assert needle in titles, needle
     for panel in data["panels"]:
@@ -45,6 +47,9 @@ def test_dashboard_is_valid_and_provisionable():
             continue
         assert panel["datasource"]["uid"] == "victoriametrics"
         assert panel["targets"], panel["title"]
+    text = json.dumps(data)
+    assert "[fd36:" not in text
+    assert "127.0.0.1:19101" in text
 
 
 def test_role_dashboard_matches_the_canonical_copy():
