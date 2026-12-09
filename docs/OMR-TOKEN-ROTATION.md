@@ -70,13 +70,38 @@ The MT6000 uses `shadowsocks-rust` on `65280`, not libev `65101`, so the router
 was unaffected: `token_error=0`, `omr.server=up`, default via `tun0`. The old
 key is invalid.
 
+## Admin API key rotation (2026-12-09)
+
+The “OpenMPTCProuter ADMIN API Server key” (`users[0].admin.user_password`)
+was also exposed during the earlier inspection. It is now rotated:
+
+- backup `/etc/openmptcprouter-vps-admin/omr-admin-config.json.bak.20261209T012829Z`
+  (mode `0600`);
+- generated a 24-byte URL-safe password, updated `users[0].admin.user_password`;
+- updated the “ADMIN API Server key” line in
+  `/root/openmptcprouter_config.txt`;
+- stored the new key in `/root/openmptcprouter_admin_api_key.txt` (mode `0600`);
+- restarted `omr-admin.service`.
+
+Result:
+
+```text
+new admin key sha256 prefix: 523f3895ae67
+omr-admin: active, listening 0.0.0.0:65500
+config modes: 600 (config, summary, new key file)
+```
+
+Admin UI/API sessions are invalidated. The router authenticates as the separate
+`openmptcprouter` user, so it was unaffected: `token_error=0`,
+`omr.server=up`, default via `tun0`.
+
 ## Also exposed
 
-The same inspection printed the “OpenMPTCProuter ADMIN API Server key” from
-`/root/openmptcprouter_config.txt` and `users[0].admin.user_password`. That is a
-separate admin credential. Rotate it if it was shared; it will invalidate admin
-UI sessions. The router JWT rotation above does not change it. The Shadowsocks
-rotation above does not change it either.
+The “OpenMPTCProuter Server key” and server username are the router's own
+credentials (`users[0].openmptcprouter.user_password`). They were not rotated;
+rotating them would require updating the router's
+`openmptcprouter.vps.password` at the same time. The admin key rotation above
+does not change them.
 
 ## Safety
 

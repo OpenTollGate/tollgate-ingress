@@ -1,0 +1,12 @@
+---
+# Test-only Nutshell mint with the FakeWallet Lightning backend. It uses real
+# Cashu cryptography and NUT-03/04, but no real sats.
+cashu_mint_image: "cashubtc/nutshell@sha256:05b536e0e3d6beee75417ece319a3f89a687d34cfb3cc12c6b19d253104b450e"
+cashu_mint_container: "cashu-mint-nutshell"
+cashu_mint_port: 3339
+cashu_mint_data_dir: "/var/lib/tollgate/cashu-mint"
+cashu_mint_config_dir: "/etc/tollgate"
+cashu_mint_key_path: "/etc/tollgate/cashu-mint.key"
+cashu_mint_env_path: "/etc/tollgate/cashu-mint.env"
+cashu_mint_name: "tollgate-test-mint"
+cashu_mint_description: "tollgate-test-mint-fakewallet"

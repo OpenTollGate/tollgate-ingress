@@ -648,8 +648,11 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 
 ### Next (unblocked, in order)
 
-- [ ] **P1** Funded Cashu mint + NUT-03 swap call (the native wallet container
-      is done; it currently checks proofs but cannot redeem them).
+- [x] **P1** Test-funded Cashu mint + native NUT-03 swap: Nutshell 0.22.1 with
+      FakeWallet on `hermes-nvme`; 1000 sat minted, 997 sat swapped, replay
+      rejected; control-plane receipt 500 sat settled.
+- [ ] **P1** Real Lightning-funded mint (replace FakeWallet with LND/CLN and
+      add TLS/public URL); the NUT-03 gateway does not change.
 - [ ] **P1** L402 packages/top-ups.
 - [x] **P1** Real `node_bond` measurement against the OMR server: two subflows,
       MPTCP token, 20 MB transfer, cleanup.
@@ -663,9 +666,20 @@ Create the repo (org admin confirmed; does not exist yet) and build:
       not manage it.
 - [x] **P2** ConWrt `paid-ingress` preset: port forward + DDNS + procd lease
       agent polling `GET /v1/leases/{id}`, fail-open on fetch errors.
-- [ ] **P2** ConWrt `paid-ingress` hardware apply with a live control plane.
+- [x] **P2** ConWrt `paid-ingress` hardware apply on the MT6000 with a live
+      LAN control plane: `src=vpn` DNAT returned HTTP 200 via the OMR tunnel;
+      lease revoke removed the redirect and nft rule. Fixed the agent's
+      hardcoded `wan` zone; PR #1059 updated.
+- [ ] **P2** ConWrt `port-forward` hardware apply (the paid-ingress apply covers
+      the DNAT path).
 - [x] **P2** OMR Shadowsocks 65101 key rotated after accidental exposure;
       configs mode 0600; router unaffected.
+- [x] **P2** OMR admin API key rotated; new key in
+      `/root/openmptcprouter_admin_api_key.txt` mode 0600; admin sessions
+      invalidated; router uses the separate `openmptcprouter` user and stayed
+      up.
+- [ ] **P2** Merge ConWrt #1059 and `tg-mptcp-server` #1 as `felixfelix-bot`;
+      x280 is still offline (LAN/FIPS/Netbird/WoL).
 - [ ] **P2** Permanent ingress deployment on a dedicated host with DNS/TLS and
       a Cashu package.
 - [ ] **P2** Per-port/per-service accounting breakdown.

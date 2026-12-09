@@ -22,6 +22,14 @@
     group: root
     mode: '0755'
 
+- name: Create the persistent wallet data directory
+  ansible.builtin.file:
+    path: "{{ cashu_wallet_data_dir }}"
+    state: directory
+    owner: '10001'
+    group: '10001'
+    mode: '0700'
+
 - name: Copy the wallet build context
   ansible.builtin.copy:
     src: "{{ cashu_wallet_src }}/"
@@ -30,17 +38,45 @@
     group: root
     mode: '0644'
 
-- name: Check for the wallet image
+- name: Stat the wallet sources
+  ansible.builtin.stat:
+    path: "{{ cashu_wallet_dir }}/{{ item }}"
+  loop:
+    - Dockerfile
+    - wallet.py
+    - redeem.py
+  register: cashu_wallet_sources
+
+- name: Compute the wallet build-context hash
+  ansible.builtin.set_fact:
+    cashu_wallet_context: "{{ cashu_wallet_sources.results | map(attribute='stat.checksum') | join('-') | hash('sha256') }}"
+
+- name: Inspect the existing wallet image
   ansible.builtin.command: "docker image inspect {{ cashu_wallet_image }}"
-  register: cashu_wallet_image_state
+  register: cashu_wallet_image_json
   changed_when: false
   failed_when: false
 
-- name: Build the wallet image
-  ansible.builtin.command: "docker build -t {{ cashu_wallet_image }} {{ cashu_wallet_dir }}"
-  when: cashu_wallet_image_state.rc != 0
+- name: Default the image build-context label when the image is absent
+  ansible.builtin.set_fact:
+    cashu_wallet_image_context: ""
+  when: cashu_wallet_image_json.rc != 0
 
-- name: Install the wallet command
+- name: Read the image build-context label
+  ansible.builtin.set_fact:
+    cashu_wallet_image_context: >-
+      {{ ((cashu_wallet_image_json.stdout | from_json)[0].Config.Labels | default({})).get('tollgate.context', '') }}
+  when: cashu_wallet_image_json.rc == 0
+
+- name: Build the wallet image
+  ansible.builtin.command: >-
+    docker build
+    --label tollgate.context={{ cashu_wallet_context }}
+    -t {{ cashu_wallet_image }}
+    {{ cashu_wallet_dir }}
+  when: cashu_wallet_image_json.rc != 0 or cashu_wallet_image_context != cashu_wallet_context
+
+- name: Install the parse-only wallet command
   ansible.builtin.copy:
     src: "{{ cashu_wallet_src }}/cashu-native-wallet"
     dest: "{{ cashu_wallet_command_path }}"
@@ -48,7 +84,15 @@
     group: root
     mode: '0755'
 
-- name: Smoke-test the wallet container
+- name: Install the NUT-03 redeem command
+  ansible.builtin.copy:
+    src: "{{ cashu_wallet_src }}/cashu-native-redeem"
+    dest: "{{ cashu_wallet_redeem_path }}"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Smoke-test the parse-only wallet
   ansible.builtin.command: "{{ cashu_wallet_command_path }}"
   environment:
     CASHU_TOKEN: "not-a-token"
@@ -58,9 +102,25 @@
   changed_when: false
   failed_when: false
 
-- name: Assert the wallet rejects a malformed token
+- name: Assert the parse-only wallet rejects a malformed token
   ansible.builtin.assert:
     that:
       - cashu_wallet_smoke.rc == 0
       - "'\"ok\": false' in cashu_wallet_smoke.stdout"
-    fail_msg: "wallet smoke test failed: {{ cashu_wallet_smoke.stdout }} {{ cashu_wallet_smoke.stderr }}"
+
+- name: Smoke-test the redeem wallet
+  ansible.builtin.command: "{{ cashu_wallet_redeem_path }}"
+  environment:
+    CASHU_TOKEN: "not-a-token"
+    CASHU_AMOUNT_MSAT: "1"
+    CASHU_REDEEM: "0"
+    CASHU_WALLET_DATA_DIR: "{{ cashu_wallet_data_dir }}"
+  register: cashu_wallet_redeem_smoke
+  changed_when: false
+  failed_when: false
+
+- name: Assert the redeem wallet rejects a malformed token
+  ansible.builtin.assert:
+    that:
+      - cashu_wallet_redeem_smoke.rc == 0
+      - "'\"ok\": false' in cashu_wallet_redeem_smoke.stdout"

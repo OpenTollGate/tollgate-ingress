@@ -1,0 +1,127 @@
+---
+# Docker is a host prerequisite; never replace the host's Docker package.
+- name: Check for Docker
+  ansible.builtin.command: docker --version
+  register: cashu_mint_docker
+  changed_when: false
+  failed_when: false
+
+- name: Require an existing Docker installation
+  ansible.builtin.assert:
+    that:
+      - cashu_mint_docker.rc == 0
+    fail_msg: "Docker is required; install it outside this role."
+
+- name: Create the mint data and config directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  loop:
+    - "{{ cashu_mint_data_dir }}"
+    - "{{ cashu_mint_config_dir }}"
+
+- name: Check for the mint private key
+  ansible.builtin.stat:
+    path: "{{ cashu_mint_key_path }}"
+  register: cashu_mint_key_state
+
+- name: Generate the mint private key
+  ansible.builtin.command: openssl rand -hex 32
+  register: cashu_mint_key_gen
+  when: not cashu_mint_key_state.stat.exists
+  changed_when: true
+  no_log: true
+
+- name: Store the mint private key
+  ansible.builtin.copy:
+    content: "{{ cashu_mint_key_gen.stdout }}\n"
+    dest: "{{ cashu_mint_key_path }}"
+    owner: root
+    group: root
+    mode: '0600'
+    force: false
+  when: not cashu_mint_key_state.stat.exists
+  no_log: true
+
+- name: Read the mint private key
+  ansible.builtin.slurp:
+    src: "{{ cashu_mint_key_path }}"
+  register: cashu_mint_key_slurp
+  no_log: true
+
+- name: Set the mint private key fact
+  ansible.builtin.set_fact:
+    cashu_mint_private_key: "{{ cashu_mint_key_slurp.content | b64decode | trim }}"
+  no_log: true
+
+- name: Render the mint environment file
+  ansible.builtin.copy:
+    content: |
+      MINT_PRIVATE_KEY={{ cashu_mint_private_key }}
+      CASHU_DIR=/data
+      MINT_BACKEND_BOLT11_SAT=FakeWallet
+      MINT_LISTEN_HOST=0.0.0.0
+      MINT_LISTEN_PORT={{ cashu_mint_port }}
+      MINT_DATABASE=/data/mint
+      MINT_INFO_NAME={{ cashu_mint_name }}
+      MINT_INFO_DESCRIPTION={{ cashu_mint_description }}
+    dest: "{{ cashu_mint_env_path }}"
+    owner: root
+    group: root
+    mode: '0600'
+  register: cashu_mint_env_render
+  no_log: true
+
+- name: Pull the pinned mint image
+  ansible.builtin.command: "docker pull {{ cashu_mint_image }}"
+  register: cashu_mint_pull
+  changed_when: false
+
+- name: Check the mint container state
+  ansible.builtin.command: >-
+    docker inspect -f '{{ '{{' }}.State.Running{{ '}}' }}' {{ cashu_mint_container }}
+  register: cashu_mint_running
+  changed_when: false
+  failed_when: false
+
+- name: Remove the mint container before recreate
+  ansible.builtin.command: "docker rm -f {{ cashu_mint_container }}"
+  when: >-
+    cashu_mint_running.rc == 0
+    and ((cashu_mint_running.stdout | trim) != "true"
+         or cashu_mint_env_render.changed or cashu_mint_pull.changed)
+  changed_when: true
+
+- name: Start the mint
+  ansible.builtin.command: >-
+    docker run -d
+    --name {{ cashu_mint_container }}
+    --restart unless-stopped
+    -p 127.0.0.1:{{ cashu_mint_port }}:{{ cashu_mint_port }}
+    --env-file {{ cashu_mint_env_path }}
+    -v {{ cashu_mint_data_dir }}:/data
+    {{ cashu_mint_image }}
+    python3 -m cashu.mint
+  when: >-
+    cashu_mint_running.rc != 0 or cashu_mint_running.stdout | trim != "true"
+    or cashu_mint_env_render.changed or cashu_mint_pull.changed
+  changed_when: true
+
+- name: Wait for the mint info endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ cashu_mint_port }}/v1/info"
+    return_content: true
+  register: cashu_mint_info
+  retries: 30
+  delay: 2
+  until: cashu_mint_info.status is defined and cashu_mint_info.status == 200
+
+- name: Assert the mint advertises NUT-03 and NUT-04
+  ansible.builtin.assert:
+    that:
+      - "'\"4\"' in cashu_mint_info.content"
+      - "'\"5\"' in cashu_mint_info.content"
+    fail_msg: "mint did not advertise mint/melt endpoints: {{ cashu_mint_info.content[:300] }}"

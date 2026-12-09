@@ -14,5 +14,6 @@ RUN pip install --no-cache-dir "cashu==0.16.5" "marshmallow<4"
 
 RUN useradd --system --uid 10001 --no-create-home wallet
 COPY wallet.py /wallet.py
+COPY redeem.py /redeem.py
 USER wallet
 ENTRYPOINT ["python3", "/wallet.py"]
