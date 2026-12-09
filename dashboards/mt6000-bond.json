@@ -9,6 +9,811 @@
   "links": [],
   "panels": [
     {
+      "id": 50,
+      "type": "row",
+      "title": "Traffic",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 51,
+      "type": "stat",
+      "title": "Total RX (Mbit/s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(mt6000_leg_rx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto"
+      },
+      "description": "Current aggregate receive rate across all active WAN legs."
+    },
+    {
+      "id": 52,
+      "type": "stat",
+      "title": "Total TX (Mbit/s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(mt6000_leg_tx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto"
+      },
+      "description": "Current aggregate transmit rate across all active WAN legs."
+    },
+    {
+      "id": 53,
+      "type": "stat",
+      "title": "Transferred (selected range)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(mt6000_leg_rx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[$__range])) + sum(increase(mt6000_leg_tx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[$__range]))",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto"
+      },
+      "description": "RX+TX bytes carried by the WAN legs over the dashboard time range."
+    },
+    {
+      "id": 54,
+      "type": "stat",
+      "title": "Active WAN legs",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(mt6000_leg_up{device=~\"lan3|lan5|phy1-sta0\"})",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto"
+      },
+      "description": "lan5 wired + phy1-sta0 WiFi are up; lan3 cellular is down upstream."
+    },
+    {
+      "id": 55,
+      "type": "stat",
+      "title": "Client headroom",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mt6000_ap_client_tx_bitrate_mbps - sum(rate(mt6000_leg_rx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto"
+      },
+      "description": "2.4 GHz client PHY minus current aggregate WAN RX. Red means the client is the ceiling."
+    },
+    {
+      "id": 56,
+      "type": "stat",
+      "title": "MPTCP endpoints",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mt6000_mptcp_endpoints",
+          "legendFormat": "",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto"
+      },
+      "description": ""
+    },
+    {
+      "id": 57,
+      "type": "timeseries",
+      "title": "Total aggregate throughput (Mbit/s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(mt6000_leg_rx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "legendFormat": "RX",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(mt6000_leg_tx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "legendFormat": "TX",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "All WAN legs combined. This is the total traffic to the gateway."
+    },
+    {
+      "id": 58,
+      "type": "timeseries",
+      "title": "Per-link share (RX %)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (device)(rate(mt6000_leg_rx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m])) / scalar(sum(rate(mt6000_leg_rx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m])))",
+          "legendFormat": "{{device}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Which portion of the aggregate RX is carried by each link."
+    },
+    {
+      "id": 59,
+      "type": "timeseries",
+      "title": "Per-link RX (Mbit/s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (device)(rate(mt6000_leg_rx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "legendFormat": "{{device}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Receive rate per WAN leg."
+    },
+    {
+      "id": 60,
+      "type": "timeseries",
+      "title": "Per-link TX (Mbit/s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (device)(rate(mt6000_leg_tx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "legendFormat": "{{device}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Transmit rate per WAN leg."
+    },
+    {
+      "id": 61,
+      "type": "table",
+      "title": "Per-link share and health",
+      "description": "One row per WAN: current RX/TX, negotiated link rate, latency, loss and up state.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (device)(rate(mt6000_leg_rx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "legendFormat": "RX Mbit/s",
+          "instant": true,
+          "format": "table",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (device)(rate(mt6000_leg_tx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "legendFormat": "TX Mbit/s",
+          "instant": true,
+          "format": "table",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "max by (device)(mt6000_link_speed_mbps or mt6000_wifi_bitrate_mbps)",
+          "legendFormat": "Link Mbit/s",
+          "instant": true,
+          "format": "table",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        },
+        {
+          "refId": "D",
+          "expr": "max by (device)(mt6000_leg_latency_ms)",
+          "legendFormat": "Latency ms",
+          "instant": true,
+          "format": "table",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        },
+        {
+          "refId": "E",
+          "expr": "max by (device)(mt6000_leg_loss_pct)",
+          "legendFormat": "Loss %",
+          "instant": true,
+          "format": "table",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        },
+        {
+          "refId": "F",
+          "expr": "max by (device)(mt6000_leg_up)",
+          "legendFormat": "Up",
+          "instant": true,
+          "format": "table",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        }
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns",
+            "keepLabels": [
+              "device"
+            ]
+          }
+        },
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "device",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "RX Mbit/s",
+              "Value #B": "TX Mbit/s",
+              "Value #C": "Link Mbit/s",
+              "Value #D": "Latency ms",
+              "Value #E": "Loss %",
+              "Value #F": "Up"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "device",
+                "desc": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "type": "row",
+      "title": "Bond links & client",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
       "id": 1,
       "type": "stat",
       "title": "MPTCP endpoints",
@@ -18,7 +823,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 29,
         "w": 4,
         "h": 4
       },
@@ -72,7 +877,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 0,
+        "y": 29,
         "w": 4,
         "h": 4
       },
@@ -126,7 +931,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 0,
+        "y": 29,
         "w": 4,
         "h": 4
       },
@@ -188,7 +993,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 29,
         "w": 4,
         "h": 4
       },
@@ -242,7 +1047,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 0,
+        "y": 29,
         "w": 4,
         "h": 4
       },
@@ -289,21 +1094,21 @@
     {
       "id": 6,
       "type": "stat",
-      "title": "Wired utilization",
+      "title": "lan5 wired utilization",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
       },
       "gridPos": {
         "x": 20,
-        "y": 0,
+        "y": 29,
         "w": 4,
         "h": 4
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "max((rate(mt6000_leg_rx_bytes_total{device=~\"lan3|lan5\"}[1m])*8)/1000)",
+          "expr": "(rate(mt6000_leg_rx_bytes_total{device=\"lan5\"}[1m])*8/1e6)/1000",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -353,144 +1158,6 @@
       }
     },
     {
-      "id": 10,
-      "type": "timeseries",
-      "title": "Per-leg throughput (Mbit/s)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 4,
-        "w": 16,
-        "h": 9
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "rate(mt6000_leg_rx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m])*8",
-          "legendFormat": "{{device}} RX",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "rate(mt6000_leg_tx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m])*8",
-          "legendFormat": "{{device}} TX",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Mbits",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 10
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 11,
-      "type": "timeseries",
-      "title": "Tunnel throughput (Mbit/s)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 4,
-        "w": 8,
-        "h": 9
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "rate(mt6000_leg_rx_bytes_total{device=\"tun0\"}[1m])*8",
-          "legendFormat": "tunnel RX",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "rate(mt6000_leg_tx_bytes_total{device=\"tun0\"}[1m])*8",
-          "legendFormat": "tunnel TX",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Mbits",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 10
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
       "id": 12,
       "type": "timeseries",
       "title": "Per-leg latency (ms)",
@@ -500,7 +1167,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 42,
         "w": 12,
         "h": 8
       },
@@ -508,7 +1175,7 @@
         {
           "refId": "A",
           "expr": "mt6000_leg_latency_ms",
-          "legendFormat": "{{leg}}",
+          "legendFormat": "{{device}}",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -560,7 +1227,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 13,
+        "y": 42,
         "w": 12,
         "h": 8
       },
@@ -568,7 +1235,7 @@
         {
           "refId": "A",
           "expr": "mt6000_leg_loss_pct",
-          "legendFormat": "{{leg}}",
+          "legendFormat": "{{device}}",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -620,7 +1287,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 50,
         "w": 12,
         "h": 8
       },
@@ -689,7 +1356,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 21,
+        "y": 50,
         "w": 12,
         "h": 8
       },
@@ -758,7 +1425,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 58,
         "w": 12,
         "h": 8
       },
@@ -811,31 +1478,31 @@
     {
       "id": 17,
       "type": "timeseries",
-      "title": "Wired utilization (0-1)",
+      "title": "Wired / WiFi utilization (0-1)",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
       },
       "gridPos": {
         "x": 12,
-        "y": 29,
+        "y": 58,
         "w": 12,
         "h": 8
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "(rate(mt6000_leg_rx_bytes_total{device=\"lan3\"}[1m])*8)/1000",
-          "legendFormat": "lan3",
+          "expr": "(rate(mt6000_leg_rx_bytes_total{device=\"lan5\"}[1m])*8/1e6)/1000",
+          "legendFormat": "lan5 wired",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
           }
         },
         {
-          "refId": "B",
-          "expr": "(rate(mt6000_leg_rx_bytes_total{device=\"lan5\"}[1m])*8)/1000",
-          "legendFormat": "lan5",
+          "refId": "A",
+          "expr": "(rate(mt6000_leg_rx_bytes_total{device=\"phy1-sta0\"}[1m])*8/1e6)/mt6000_wifi_bitrate_mbps",
+          "legendFormat": "phy1 WiFi",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -899,7 +1566,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 66,
         "w": 4,
         "h": 4
       },
@@ -961,7 +1628,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 37,
+        "y": 66,
         "w": 4,
         "h": 4
       },
@@ -1023,7 +1690,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 37,
+        "y": 66,
         "w": 4,
         "h": 4
       },
@@ -1085,7 +1752,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 37,
+        "y": 66,
         "w": 4,
         "h": 4
       },
@@ -1147,14 +1814,14 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 37,
+        "y": 66,
         "w": 4,
         "h": 4
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "mt6000_ap_client_tx_bitrate_mbps - sum(rate(mt6000_leg_rx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m])*8)",
+          "expr": "mt6000_ap_client_tx_bitrate_mbps - sum(rate(mt6000_leg_rx_bytes_total{device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -1209,14 +1876,14 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 37,
+        "y": 66,
         "w": 4,
         "h": 4
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(mt6000_leg_rx_bytes_total{device=\"lan3\"}[1m])*8",
+          "expr": "rate(mt6000_leg_rx_bytes_total{device=\"lan3\"}[1m])*8/1e6",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -1263,14 +1930,14 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 41,
+        "y": 70,
         "w": 4,
         "h": 4
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(mt6000_leg_rx_bytes_total{device=\"phy1-sta0\"}[1m])*8 / mt6000_wifi_bitrate_mbps",
+          "expr": "(rate(mt6000_leg_rx_bytes_total{device=\"phy1-sta0\"}[1m])*8/1e6)/mt6000_wifi_bitrate_mbps",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -1325,7 +1992,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 41,
+        "y": 70,
         "w": 4,
         "h": 4
       },
@@ -1379,7 +2046,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 45,
+        "y": 74,
         "w": 24,
         "h": 10
       },
@@ -1755,7 +2422,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 55,
+        "y": 84,
         "w": 4,
         "h": 4
       },
@@ -1809,7 +2476,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 55,
+        "y": 84,
         "w": 4,
         "h": 4
       },
@@ -1863,7 +2530,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 55,
+        "y": 84,
         "w": 4,
         "h": 4
       },
@@ -1917,7 +2584,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 55,
+        "y": 84,
         "w": 4,
         "h": 4
       },
@@ -1971,7 +2638,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 55,
+        "y": 84,
         "w": 4,
         "h": 4
       },
@@ -2025,7 +2692,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 55,
+        "y": 84,
         "w": 4,
         "h": 4
       },
@@ -2080,7 +2747,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 59,
+        "y": 88,
         "w": 24,
         "h": 6
       },
