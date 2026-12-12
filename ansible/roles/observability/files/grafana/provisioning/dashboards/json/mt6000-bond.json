@@ -19,7 +19,47 @@
         "w": 24,
         "h": 1
       },
-      "panels": []
+      "panels": [],
+      "fieldConfig": {
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": 51,
@@ -67,7 +107,44 @@
             "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -134,7 +211,44 @@
             "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -193,7 +307,44 @@
             "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -252,7 +403,44 @@
             "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -311,7 +499,44 @@
             "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -370,7 +595,44 @@
             "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -429,7 +691,44 @@
             "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -492,7 +791,44 @@
             "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -638,13 +974,13 @@
                     "type": "value",
                     "options": {
                       "lan3": {
-                        "text": "Cellular (NR7101)"
+                        "text": "Cellular (NR7101) [lan3]"
                       },
                       "lan5": {
-                        "text": "Wired (EnterSSID)"
+                        "text": "Wired (EnterSSID) [lan5]"
                       },
                       "phy1-sta0": {
-                        "text": "WiFi (StarGate)"
+                        "text": "WiFi (StarGate) [phy1-sta0]"
                       }
                     }
                   }
@@ -787,6 +1123,42 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
           }
         ]
       },
@@ -911,7 +1283,44 @@
           },
           "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -980,7 +1389,44 @@
           "min": 0,
           "max": 100
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1048,7 +1494,44 @@
           },
           "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1116,7 +1599,44 @@
           },
           "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1147,7 +1667,47 @@
         "w": 24,
         "h": 1
       },
-      "panels": []
+      "panels": [],
+      "fieldConfig": {
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": 12,
@@ -1192,7 +1752,44 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1252,7 +1849,44 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1321,7 +1955,80 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3 wired"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) wired [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5 wired"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) wired [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0 wifi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) wifi [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1356,7 +2063,7 @@
         {
           "refId": "A",
           "expr": "mt6000_ap_client_tx_bitrate_mbps{instance=\"127.0.0.1:19101\"}",
-          "legendFormat": "{{mac}} TX",
+          "legendFormat": "Client {{mac}} TX",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -1365,7 +2072,7 @@
         {
           "refId": "B",
           "expr": "mt6000_ap_client_rx_bitrate_mbps{instance=\"127.0.0.1:19101\"}",
-          "legendFormat": "{{mac}} RX",
+          "legendFormat": "Client {{mac}} RX",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -1390,7 +2097,44 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1405,7 +2149,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "description": "Client rows are identified by MAC. Known: d4:f3:2d:d2:18:74 = T14. Other MACs are DHCP clients; see the MT6000 lease table."
     },
     {
       "id": 16,
@@ -1425,7 +2170,7 @@
         {
           "refId": "A",
           "expr": "mt6000_ap_client_signal_dbm{instance=\"127.0.0.1:19101\"}",
-          "legendFormat": "{{mac}}",
+          "legendFormat": "Client {{mac}}",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -1450,7 +2195,44 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1465,7 +2247,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "description": "Client rows are identified by MAC. Known: d4:f3:2d:d2:18:74 = T14. Other MACs are DHCP clients; see the MT6000 lease table."
     },
     {
       "id": 20,
@@ -1513,7 +2296,44 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -1575,7 +2395,44 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -1637,7 +2494,44 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -1699,7 +2593,44 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -1753,7 +2684,44 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -1815,7 +2783,44 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -1869,7 +2874,44 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -1896,7 +2938,47 @@
         "w": 24,
         "h": 1
       },
-      "panels": []
+      "panels": [],
+      "fieldConfig": {
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": 46,
@@ -1951,7 +3033,44 @@
             "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cellular (NR7101) [lan3]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lan5"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wired (EnterSSID) [lan5]"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phy1-sta0"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "WiFi (StarGate) [phy1-sta0]"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "showHeader": true,
