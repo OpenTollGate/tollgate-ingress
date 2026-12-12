@@ -53,23 +53,55 @@ spec:
             ip: 192.168.1.251
 
     - name: x280
-      roles: [bond-exporter]
+      roles: [bond-exporter, node-exporter]
       addresses:
         fips: "fd36:3c0f:d6f:8029:ea50:958b:672e:bb0"
       ssh:
         user: c08r4d0r
 
     - name: hermes-nvme
-      roles: [observability, ingress-control, ingress-agent]
+      roles: [observability, ingress-control, ingress-agent, node-exporter]
       addresses:
         fips: "fdb8:d8ff:833c:6814:5865:55ac:3c98:afd9"
         public: 23.182.128.219
 
     - name: testserver2
-      roles: [edge-proxy]
+      roles: [edge-proxy, node-exporter]
       addresses:
         fips: "fdfd:c0e5:3717:6cb1:bb60:de97:987e:7149"
         public: 23.182.128.51
+
+    - name: dq05
+      roles: [node-exporter]
+      addresses:
+        fips: "fdb0:bf34:d648:96ac:f65a:3fd6:358:710b"
+      ssh:
+        user: c03rad0r
+
+    - name: cobrador
+      roles: [node-exporter]
+      addresses:
+        fips: "fd97:77d4:cd27:a6ae:1b29:e92e:fd96:dee8"
+      ssh:
+        user: c03rad0r
+
+    - name: x240
+      roles: [node-exporter]
+      addresses:
+        fips: "fd00:6a8e:2721:9113:5884:be5c:351c:f220"
+      ssh:
+        user: c08r4d0r
+
+    # t440 advertises a ULA but the FIPS ingress on the observability host
+    # cannot reach it (measured 2026-12-09: ssh to fd59:...:e489 times out from
+    # hermes-nvme). It stays declared with node-exporter so the alert panel shows
+    # an explicit down target instead of a silently missing host.
+    - name: t440
+      roles: [node-exporter]
+      addresses:
+        fips: "fd59:2944:3a9e:9de7:3081:b7d7:e25d:e489"
+      ssh:
+        user: c08r4d0r
 
     - name: mptcp-hel1
       roles: [bond-server]
@@ -127,6 +159,48 @@ spec:
       server: mptcp-hel1
       tunnel: tun0
 
+  # Every router the fleet holds, including the labgrid-managed lab units.
+  # `address` is what the probe dials; the probe runs on the observability host
+  # and reaches the lab routers through the labgrid exporter on x280.
+  routers:
+    - name: mt6000
+      address: 192.168.50.1
+      kind: bond-client
+      note: MPTCP bond client, br-private 192.168.50.1
+    - name: nr7101
+      address: 192.168.1.1
+      kind: wan-gateway
+      note: cellular WAN gateway feeding mt6000 lan3
+    - name: gl-mt3000
+      address: 192.168.50.205
+      kind: lab-router
+      labgrid: true
+      note: labgrid place gl-mt3000 (serial BG046H5F)
+    - name: comfast
+      address: 192.168.50.219
+      kind: lab-router
+      labgrid: true
+      note: labgrid place comfast (serial BG046H14)
+    - name: tollgate-af92
+      address: 192.168.50.218
+      kind: lab-router
+      labgrid: true
+      note: labgrid place tollgate-af92, serial-only (no network resource)
+    - name: tollgate-d8ba
+      address: 10.212.49.1
+      kind: lab-router
+      labgrid: true
+      note: labgrid place tollgate-d8ba
+    - name: archy-vm
+      address: 10.99.99.1
+      kind: lab-vm
+      labgrid: true
+      note: labgrid place archy-vm (Archipelago test VM)
+    - name: tollgate-9bd4
+      address: 192.168.2.1
+      kind: lab-router
+      note: inventory-router-wan bench router
+
   observability:
     host: hermes-nvme
     # Temporary HTTP edge while Let's Encrypt rate limits reset; see
@@ -145,6 +219,7 @@ spec:
     mt6000_exporter_port: 9101
     vps_exporter_tunnel_port: 19100
     node_exporter_port: 9190
+    router_exporter_port: 9103
     # The exporter runs on x280 behind the MT6000 NAT. Reach it over the
     # existing x280 -> hermes-nvme reverse SSH tunnel (127.0.0.1:2222) instead
     # of depending on an ad-hoc FIPS peer path.

@@ -6,7 +6,30 @@
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "title": "Fleet machines",
+      "url": "/d/hermes-fleet-hosts",
+      "type": "link",
+      "icon": "external link",
+      "targetBlank": false,
+      "tags": [],
+      "asDropdown": false,
+      "keepTime": true,
+      "includeVars": true
+    },
+    {
+      "title": "Routers + labgrid",
+      "url": "/d/hermes-routers",
+      "type": "link",
+      "icon": "external link",
+      "targetBlank": false,
+      "tags": [],
+      "asDropdown": false,
+      "keepTime": true,
+      "includeVars": true
+    }
+  ],
   "panels": [
     {
       "id": 50,

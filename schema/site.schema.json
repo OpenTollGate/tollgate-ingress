@@ -33,6 +33,7 @@
         "wan_legs": { "type": "array", "items": { "$ref": "#/$defs/wan_leg" } },
         "bonds": { "type": "array", "items": { "$ref": "#/$defs/bond" } },
         "observability": { "$ref": "#/$defs/observability" },
+        "routers": { "type": "array", "items": { "$ref": "#/$defs/router" } },
         "ingress": { "$ref": "#/$defs/ingress" }
       }
     },
@@ -140,6 +141,19 @@
         "extensions": { "type": "object" }
       }
     },
+    "router": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "address"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "address": { "$ref": "#/$defs/ip" },
+        "kind": { "enum": ["bond-client", "wan-gateway", "lab-router", "lab-vm", "other"] },
+        "labgrid": { "type": "boolean" },
+        "ssh_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "note": { "type": "string" }
+      }
+    },
     "observability": {
       "type": "object",
       "additionalProperties": false,
@@ -158,6 +172,7 @@
         "allowed_sources": { "type": "array", "items": { "$ref": "#/$defs/ip" } },
         "mt6000_exporter_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
         "vps_exporter_tunnel_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "router_exporter_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
         "node_exporter_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
         "mt6000_tunnel": {
           "type": "object",

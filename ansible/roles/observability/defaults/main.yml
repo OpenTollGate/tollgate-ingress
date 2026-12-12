@@ -28,6 +28,12 @@ obs_node_exporter_mem_limit: 64m
 
 obs_grafana_admin_password_file: /opt/observability/grafana_admin_password
 
+# Front door. Grafana's default landing page is the stock "Welcome to Grafana"
+# page, which lists nothing from a provisioned folder for an anonymous viewer.
+# Pin the fleet overview so / is the fleet, and every other dashboard is one
+# click away in the Fleet folder.
+obs_home_dashboard: /etc/grafana/provisioning/dashboards/json/fleet-inventory.json
+
 # Site-rendered inputs (group_vars from `tollgate-ingress site render`).
 obs_allowed_sources: []
 obs_anonymous_viewer: true

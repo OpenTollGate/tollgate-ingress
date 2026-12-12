@@ -65,6 +65,10 @@ services:
       GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"
       GF_SERVER_HTTP_ADDR: "::"
       GF_SERVER_ROOT_URL: "${OBS_GRAFANA_ROOT_URL:-http://127.0.0.1:3000}"
+      # The root URL must land on a dashboard, not Grafana's stock welcome page.
+      # A provisioned folder is invisible to an anonymous viewer's navigation
+      # unless it is reached by URL or search, so the front door has to be pinned.
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "${OBS_HOME_DASHBOARD:-/etc/grafana/provisioning/dashboards/json/fleet-inventory.json}"
       # Provisioning is the only source of datasources and dashboards; nothing is
       # created by clicking. The admin password is generated on the host by the role
       # (root-only file) and is never rendered into this file or into git.
