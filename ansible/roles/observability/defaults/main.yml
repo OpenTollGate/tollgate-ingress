@@ -52,3 +52,12 @@ obs_mt6000_tunnel_user: ""
 obs_mt6000_tunnel_key: /home/debian/.ssh/id_fleet
 obs_mt6000_tunnel_local_port: 19101
 obs_mt6000_tunnel_remote_port: 9101
+
+# Fleet canary metrics: the collector SSHes to the opted-in nodes, reads the
+# DNS/OMR canary JSONs, and writes a Prometheus textfile for node_exporter.
+obs_canary_nodes: []
+obs_canary_interval_s: 120
+obs_canary_user: debian
+obs_canary_timeout_s: 20
+obs_canary_script_path: /usr/local/sbin/hermes_fleet_canary_metrics.py
+obs_canary_textfile_dir: "{{ obs_stack_dir }}/textfile"

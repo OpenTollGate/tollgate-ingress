@@ -266,6 +266,8 @@ def validate_site(data: dict[str, Any]) -> None:
                 "mt6000_exporter_port",
                 "vps_exporter_tunnel_port",
                 "node_exporter_port",
+                "canary_nodes",
+                "canary_interval_s",
                 "mt6000_tunnel",
                 "tls_pending_until",
             },
@@ -304,6 +306,20 @@ def validate_site(data: dict[str, Any]) -> None:
                 _ip(source, "spec.observability.allowed_sources")
         if "scrape_source" in obs:
             _ip(obs["scrape_source"], "spec.observability.scrape_source")
+        if "canary_nodes" in obs:
+            nodes = obs["canary_nodes"]
+            if not isinstance(nodes, list) or not all(
+                isinstance(n, str) and n.strip() for n in nodes
+            ):
+                raise SiteError(
+                    "spec.observability.canary_nodes must be a list of strings"
+                )
+        if "canary_interval_s" in obs:
+            interval = obs["canary_interval_s"]
+            if not isinstance(interval, int) or interval < 30:
+                raise SiteError(
+                    "spec.observability.canary_interval_s must be an integer >= 30"
+                )
         if "mt6000_tunnel" in obs:
             tunnel = _mapping(
                 obs["mt6000_tunnel"], "spec.observability.mt6000_tunnel"
@@ -738,6 +754,8 @@ def _render_observability_vars(
         ),
         "obs_vps_user": server_ssh.get("user", "debian"),
         "obs_vps_ssh_key": server_ssh.get("key", "/home/debian/.ssh/id_fleet"),
+        "obs_canary_nodes": obs.get("canary_nodes", []),
+        "obs_canary_interval_s": obs.get("canary_interval_s", 120),
     }
 
 

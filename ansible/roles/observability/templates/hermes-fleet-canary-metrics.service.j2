@@ -1,0 +1,9 @@
+[Unit]
+Description=Collect fleet DNS/OMR canary state into a node_exporter textfile
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User={{ obs_canary_user }}
+ExecStart=/usr/bin/python3 {{ obs_canary_script_path }} --nodes "{{ obs_canary_nodes | join(',') }}" --textfile {{ obs_canary_textfile_dir }}/hermes_fleet_canaries.prom --timeout {{ obs_canary_timeout_s }}

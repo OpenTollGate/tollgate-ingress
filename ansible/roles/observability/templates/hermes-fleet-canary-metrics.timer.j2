@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh the fleet canary metrics textfile
+
+[Timer]
+OnBootSec=60
+OnUnitActiveSec={{ obs_canary_interval_s }}
+AccuracySec=15
+Persistent=true
+
+[Install]
+WantedBy=timers.target
