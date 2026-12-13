@@ -1,0 +1,56 @@
+"""Tests for the fleet canary metrics collector."""
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "fcm", ROOT / "ansible/roles/observability/files/fleet_canary_metrics.py"
+)
+fcm = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fcm)
+
+
+def test_parse_pair():
+    dns, omr = fcm.parse_pair(
+        '{"ok": true}\n__SEP__\n{"ok": false, "reasons": ["socks_auth_failed"]}\n'
+    )
+    assert dns == {"ok": True}
+    assert omr == {"ok": False, "reasons": ["socks_auth_failed"]}
+
+
+def test_parse_pair_tolerates_garbage():
+    assert fcm.parse_pair("") == (None, None)
+    assert fcm.parse_pair("not json\n__SEP__\n{}") == (None, {})
+
+
+def test_render_metrics():
+    states = [
+        {"node": "x280", "reachable": True, "dns": {"ok": True}, "omr": {"ok": True}},
+        {"node": "x240", "reachable": True, "dns": {"ok": False}, "omr": None},
+        {"node": "t440", "reachable": False, "dns": None, "omr": None},
+    ]
+    text = fcm.render_metrics(states, now=1234)
+    assert 'hermes_egress_dns_canary_ok{node="x280"} 1' in text
+    assert 'hermes_egress_dns_canary_ok{node="x240"} 0' in text
+    assert 'hermes_omr_auth_canary_ok{node="x280"} 1' in text
+    assert 'hermes_fleet_canary_reachable{node="t440"} 0' in text
+    assert "hermes_fleet_canary_collector_up 1" in text
+    assert "hermes_fleet_canary_last_run_timestamp_seconds 1234" in text
+
+
+def test_missing_canaries_omit_metric_lines():
+    text = fcm.render_metrics(
+        [{"node": "x240", "reachable": True, "dns": None, "omr": None}], now=1
+    )
+    assert 'hermes_egress_dns_canary_ok{' not in text
+    assert 'hermes_omr_auth_canary_ok{' not in text
+    assert 'hermes_fleet_canary_reachable{node="x240"} 1' in text
+
+
+def test_ssh_argv_is_noninteractive():
+    argv = fcm.ssh_argv("x280")
+    assert "BatchMode=yes" in argv
+    assert "ConnectTimeout=8" in argv
+    assert argv[-2] == "x280"

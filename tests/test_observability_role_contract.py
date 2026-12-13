@@ -110,3 +110,73 @@ def test_playbook_and_docs_exist():
     assert "role: observability" in playbook or "- observability" in playbook
     assert (ROOT / "sites/hermes/site.yaml").is_file()
     assert (ROOT / "sites/example/site.yaml").is_file()
+
+
+DASHBOARD2 = ROOT / "dashboards/fleet-canaries.json"
+ROLE_DASHBOARD2 = (
+    ROLE / "files/grafana/provisioning/dashboards/json/fleet-canaries.json"
+)
+
+
+def test_fleet_canaries_dashboard_is_valid_and_provisionable():
+    data = json.loads(DASHBOARD2.read_text())
+    assert data["uid"] == "fleet-canaries"
+    assert data["title"] == "Fleet canaries"
+    titles = {panel["title"] for panel in data["panels"]}
+    for needle in (
+        "Egress DNS canary",
+        "OMR auth canary",
+        "Canary collector",
+        "Unreachable canary nodes",
+        "Per-node DNS canary",
+        "Per-node OMR canary",
+        "Canary history",
+    ):
+        assert needle in titles, needle
+    for panel in data["panels"]:
+        if panel["type"] == "row":
+            continue
+        assert panel["datasource"]["uid"] == "victoriametrics"
+        assert panel["targets"], panel["title"]
+    assert ROLE_DASHBOARD2.is_file()
+    assert ROLE_DASHBOARD2.read_text() == DASHBOARD2.read_text()
+
+
+def test_canary_collector_and_textfile_are_wired():
+    compose = (ROLE / "files/docker-compose.yml").read_text()
+    assert "--collector.textfile.directory=/textfile" in compose
+    assert "textfile:/textfile:ro" in compose
+    tasks = (ROLE / "tasks/main.yml").read_text()
+    assert "fleet_canary_metrics.py" in tasks
+    assert "hermes-fleet-canary-metrics.timer" in tasks
+    assert "obs_canary_textfile_dir" in tasks
+    assert "grafana/provisioning/alerting/" in tasks
+    defaults = (ROLE / "defaults/main.yml").read_text()
+    assert "obs_canary_nodes: []" in defaults
+    assert "obs_canary_interval_s: 120" in defaults
+
+
+def test_fleet_canary_alert_rules_are_provisioned():
+    alert = (
+        ROLE / "files/grafana/provisioning/alerting/fleet-canaries.yml"
+    ).read_text()
+    for needle in (
+        "hermes-egress-dns-canary",
+        "hermes-omr-auth-canary",
+        "hermes-fleet-canary-collector",
+        "victoriametrics",
+        "noDataState: Alerting",
+    ):
+        assert needle in alert, needle
+
+
+def test_site_renders_canary_nodes():
+    site = (ROOT / "sites/hermes/site.yaml").read_text()
+    assert "canary_nodes:" in site
+    assert "canary_interval_s:" in site
+    schema = (ROOT / "schema/site.schema.json").read_text()
+    assert '"canary_nodes"' in schema
+    assert '"canary_interval_s"' in schema
+    src = (ROOT / "src/tollgate_ingress/site.py").read_text()
+    assert "obs_canary_nodes" in src
+    assert "obs_canary_interval_s" in src

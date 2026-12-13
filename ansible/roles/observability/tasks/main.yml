@@ -13,7 +13,9 @@
     - "{{ obs_stack_dir }}/grafana/provisioning/datasources"
     - "{{ obs_stack_dir }}/grafana/provisioning/dashboards"
     - "{{ obs_stack_dir }}/grafana/provisioning/dashboards/json"
+    - "{{ obs_stack_dir }}/grafana/provisioning/alerting"
     - "{{ obs_data_dir }}"
+    - "{{ obs_canary_textfile_dir }}"
 
 - name: Ensure the VictoriaMetrics data directory exists
   ansible.builtin.file:
@@ -34,6 +36,14 @@
     group: "472"
     mode: "0755"
   register: obs_grafana_data
+
+- name: Ensure the canary textfile directory is writable by the collector
+  ansible.builtin.file:
+    path: "{{ obs_canary_textfile_dir }}"
+    state: directory
+    owner: "{{ obs_canary_user }}"
+    group: "{{ obs_canary_user }}"
+    mode: "0755"
 
 - name: Restart Grafana after a data-dir ownership repair
   ansible.builtin.command: docker restart observability-grafana-1
@@ -90,6 +100,46 @@
     group: root
     mode: "0644"
     directory_mode: "0755"
+
+- name: Install the Grafana alert rules
+  ansible.builtin.copy:
+    src: grafana/provisioning/alerting/fleet-canaries.yml
+    dest: "{{ obs_stack_dir }}/grafana/provisioning/alerting/fleet-canaries.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: obs_alert_copy
+
+- name: Install the fleet canary metrics collector
+  ansible.builtin.copy:
+    src: fleet_canary_metrics.py
+    dest: "{{ obs_canary_script_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Reload fleet canary metrics
+  when: obs_canary_nodes | length > 0
+
+- name: Install the fleet canary metrics service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - hermes-fleet-canary-metrics.service
+    - hermes-fleet-canary-metrics.timer
+  notify: Reload fleet canary metrics
+  when: obs_canary_nodes | length > 0
+
+- name: Enable and start the fleet canary metrics timer
+  ansible.builtin.systemd:
+    name: hermes-fleet-canary-metrics.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: obs_canary_nodes | length > 0
 
 - name: Create the Grafana admin password once
   ansible.builtin.shell: |
@@ -211,6 +261,11 @@
 - name: Restart Grafana when the datasource changes
   ansible.builtin.command: docker restart observability-grafana-1
   when: obs_datasource_copy.changed
+  changed_when: true
+
+- name: Restart Grafana when the alert rules change
+  ansible.builtin.command: docker restart observability-grafana-1
+  when: obs_alert_copy.changed
   changed_when: true
 
 - name: Reload VictoriaMetrics when the scrape list changes
