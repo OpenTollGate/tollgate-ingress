@@ -32,10 +32,10 @@ def test_render_metrics():
         {"node": "t440", "reachable": False, "dns": None, "omr": None},
     ]
     text = fcm.render_metrics(states, now=1234)
-    assert 'hermes_egress_dns_canary_ok{node="x280"} 1' in text
-    assert 'hermes_egress_dns_canary_ok{node="x240"} 0' in text
-    assert 'hermes_omr_auth_canary_ok{node="x280"} 1' in text
-    assert 'hermes_fleet_canary_reachable{node="t440"} 0' in text
+    assert 'hermes_egress_dns_canary_ok{canary_node="x280"} 1' in text
+    assert 'hermes_egress_dns_canary_ok{canary_node="x240"} 0' in text
+    assert 'hermes_omr_auth_canary_ok{canary_node="x280"} 1' in text
+    assert 'hermes_fleet_canary_reachable{canary_node="t440"} 0' in text
     assert "hermes_fleet_canary_collector_up 1" in text
     assert "hermes_fleet_canary_last_run_timestamp_seconds 1234" in text
 
@@ -46,7 +46,7 @@ def test_missing_canaries_omit_metric_lines():
     )
     assert 'hermes_egress_dns_canary_ok{' not in text
     assert 'hermes_omr_auth_canary_ok{' not in text
-    assert 'hermes_fleet_canary_reachable{node="x240"} 1' in text
+    assert 'hermes_fleet_canary_reachable{canary_node="x240"} 1' in text
 
 
 def test_ssh_argv_is_noninteractive():

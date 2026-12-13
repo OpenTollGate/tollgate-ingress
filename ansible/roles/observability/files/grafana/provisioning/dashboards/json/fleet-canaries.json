@@ -362,7 +362,7 @@
         "showHeader": true,
         "sortBy": [
           {
-            "displayName": "node",
+            "displayName": "canary_node",
             "desc": false
           }
         ]
@@ -410,7 +410,7 @@
         "showHeader": true,
         "sortBy": [
           {
-            "displayName": "node",
+            "displayName": "canary_node",
             "desc": false
           }
         ]
@@ -435,7 +435,7 @@
         {
           "refId": "A",
           "expr": "hermes_egress_dns_canary_ok",
-          "legendFormat": "dns {{node}}",
+          "legendFormat": "dns {{canary_node}}",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -444,7 +444,7 @@
         {
           "refId": "B",
           "expr": "hermes_omr_auth_canary_ok",
-          "legendFormat": "omr {{node}}",
+          "legendFormat": "omr {{canary_node}}",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
