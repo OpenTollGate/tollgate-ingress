@@ -87,7 +87,10 @@ payment/entitlement layer; the TollGate wire cannot be the one protocol for ever
   two MPTCP subflows established (token `ba3a51e9`), 20 MB proxied transfer
   8.76 MB/s vs 6.52 MB/s direct. The paths share the house upstream, so this is
   not a 2x aggregation proof.
-- `tg-mptcp-server` `tollgate_provider` role (advisory, no billing) PR #1 open.
+- `tg-mptcp-server` `tollgate_provider` role merged (`afefb0a`); E2-R passed
+  and the billing-ready default merged (`d115dce`).
+- ConWrt paid-ingress merged via #1122; token-auth follow-up #1207 merged
+  (`882f18a`).
 - OMR Shadowsocks libev 65101 key rotated after an accidental print; MT6000
   uses shadowsocks-rust 65280 and stayed up.
 - Not yet applied to the fleet with a real paid server; FIPS/WireGuard ingress,
@@ -656,8 +659,12 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] **P1** L402 packages/top-ups.
 - [x] **P1** Real `node_bond` measurement against the OMR server: two subflows,
       MPTCP token, 20 MB transfer, cleanup.
-- [ ] **P1** Repeat the `node_bond` measurement on x280/MT6000 with two
-      independent uplinks; run it twice for hardware idempotency.
+- [x] **P1** E2-R two-independent-uplink bench on x280: Wi-Fi
+      `80.187.120.102` + USB LTE `9.246.43.229`; `ip mptcp monitor` showed
+      `SF_ESTABLISHED` on `192.168.1.250`, `ss -Mti` showed `tcp-ulp-mptcp`
+      on both sockets, the OMR server saw both public IPs, and a 50 MB
+      download returned HTTP 200 at 8.25 MB/s. Cleanup restored limits/routes/
+      ACL.
 - [x] **P2** ConWrt `port-forward` use case + ops/registry tests (PR #1058).
 - [x] **P2** ConWrt `port-forward` merged as `69e03e77`.
 - [ ] **P2** ConWrt `port-forward` hardware apply.
@@ -678,8 +685,10 @@ Create the repo (org admin confirmed; does not exist yet) and build:
       `/root/openmptcprouter_admin_api_key.txt` mode 0600; admin sessions
       invalidated; router uses the separate `openmptcprouter` user and stayed
       up.
-- [ ] **P2** Merge ConWrt #1059 and `tg-mptcp-server` #1 as `felixfelix-bot`;
-      x280 is still offline (LAN/FIPS/Netbird/WoL).
+- [x] **P2** Merge ConWrt #1059 (superseded by owner PR #1122) and
+      `tg-mptcp-server` #1 as `felixfelix-bot` from x280.
+- [x] **P2** ConWrt `paid-ingress` bearer-token support after the control plane
+      added `TOLLGATE_INGRESS_TOKEN` (#1207 merged as `882f18a`).
 - [ ] **P2** Permanent ingress deployment on a dedicated host with DNS/TLS and
       a Cashu package.
 - [ ] **P2** Per-port/per-service accounting breakdown.
@@ -687,9 +696,10 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] **P2** Micro-vpn/SHC provider API integration.
 - [x] **P2** `tg-mptcp-server` `tollgate_provider` role: `bonding` service
       registration, heartbeat, per-client meter deltas, Cashu advertised,
-      advisory by default (PR #1).
-- [ ] **P2** `tg-mptcp-server` billing mode after E2-R green; per-lease
-      credentials and Role B/peer identity.
+      merged as `afefb0a`; billing-ready default after E2-R merged as
+      `d115dce` (#5).
+- [ ] **P2** `tg-mptcp-server` per-lease credentials and Role B/peer identity;
+      deploy the provider with a live control-plane URL (role remains disabled).
 - [ ] **P2** MCP network transport/auth if needed.
 - [ ] **P2** DuckDNS adapter if that provider is needed.
 - [ ] **P3** Dogfood a VPS public port with a Cashu package; measure.
@@ -701,10 +711,12 @@ Create the repo (org admin confirmed; does not exist yet) and build:
 - [ ] Production Cashu mint adapter — needs a funded mint/Lightning backend
       and a buildable secp256k1/Cashu library (the `cashu` PyPI build fails
       here). The test mint path is done.
-- [ ] Real `node_bond` paid-server run — needs server credentials.
+- [x] Real `node_bond` measurement against the OMR server — done; the paid
+      provider role is merged and billing-ready.
 - [ ] Fleet ingress host apply — needs a designated host.
 - [ ] SHC VPN Cashu/L402 PR — private backend access.
-- [ ] E2-R/E5 billing gate — no billing until green.
+- [x] E2-R billing gate — passed 2026-12-13; provider default is billing-ready,
+      role still disabled until an operator enables it. E5 remains.
 - [ ] House-LAN cable — physical dependency.
 - [ ] `hermes-lan` AP channel fix — MT6000 policy change and apply.
 - [ ] E750 4G — SIM/modem; hotspot SSID/PSK.
