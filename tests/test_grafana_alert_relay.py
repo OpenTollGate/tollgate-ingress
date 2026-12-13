@@ -46,3 +46,22 @@ def test_operator_alert_argv_is_safe():
     assert argv[-2] == "c03rad0r@cobrador"
     assert "--topic t" in argv[-1]
     assert "a b" in argv[-1]
+
+
+def test_post_to_operator_retries_transient_failure(monkeypatch):
+    calls = []
+
+    class Fail:
+        returncode = 1
+        stderr = "ssh: connect to host cobrador.fips port 22: Connection timed out"
+
+    class Ok:
+        returncode = 0
+        stderr = ""
+
+    responses = [Fail(), Fail(), Ok()]
+    monkeypatch.setattr(gar.subprocess, "run",
+                        lambda *a, **k: calls.append(1) or responses.pop(0))
+    monkeypatch.setattr(gar.time, "sleep", lambda _s: None)
+    assert gar.post_to_operator(manager="m", topic="t", text="x") is True
+    assert len(calls) == 3
