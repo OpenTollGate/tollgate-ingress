@@ -161,6 +161,9 @@
         "node_exporter_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
         "canary_nodes": { "type": "array", "items": { "type": "string" } },
         "canary_interval_s": { "type": "integer", "minimum": 30 },
+        "alert_manager": { "type": "string" },
+        "alert_user": { "type": "string" },
+        "alert_topic": { "type": "string" },
         "mt6000_tunnel": {
           "type": "object",
           "additionalProperties": false,

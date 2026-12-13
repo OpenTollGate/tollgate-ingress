@@ -268,6 +268,9 @@ def validate_site(data: dict[str, Any]) -> None:
                 "node_exporter_port",
                 "canary_nodes",
                 "canary_interval_s",
+                "alert_manager",
+                "alert_user",
+                "alert_topic",
                 "mt6000_tunnel",
                 "tls_pending_until",
             },
@@ -756,6 +759,9 @@ def _render_observability_vars(
         "obs_vps_ssh_key": server_ssh.get("key", "/home/debian/.ssh/id_fleet"),
         "obs_canary_nodes": obs.get("canary_nodes", []),
         "obs_canary_interval_s": obs.get("canary_interval_s", 120),
+        "obs_alert_manager_host": obs.get("alert_manager", ""),
+        "obs_alert_manager_user": obs.get("alert_user", ""),
+        "obs_alert_topic": obs.get("alert_topic", "grafana-fleet-canary"),
     }
 
 

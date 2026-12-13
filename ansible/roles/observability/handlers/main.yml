@@ -5,3 +5,10 @@
     state: restarted
     daemon_reload: true
   listen: Reload fleet canary metrics
+
+- name: Restart grafana alert relay
+  ansible.builtin.systemd:
+    name: grafana-alert-relay.service
+    state: restarted
+    daemon_reload: true
+  listen: Restart grafana alert relay
