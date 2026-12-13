@@ -11,6 +11,7 @@ For a custom database, build the app with `create_app(store, dns, zone)`.
 
 from __future__ import annotations
 
+import secrets
 from dataclasses import asdict
 from typing import Any, Literal
 
@@ -213,11 +214,32 @@ def create_app(
     dns: DnsProvider | None = None,
     zone: str = "",
     cashu: CashuGateway | None = None,
+    token: str = "",
 ) -> FastAPI:
     store.initialize()
     dns = dns or MemoryDns()
     cashu = cashu or MemoryCashu()
     app = FastAPI(title="tollgate-ingress", version="0.1.0")
+
+    # Authenticate every route except the liveness probe. The control plane
+    # hands out leases and settles money, so it must never be exposed openly;
+    # an empty token disables auth only for embedding/tests, and app_factory
+    # refuses to start without one (see below).
+    @app.middleware("http")
+    async def _require_bearer(request: Request, call_next):
+        if not token or request.url.path == "/health":
+            return await call_next(request)
+        header = request.headers.get("authorization", "")
+        scheme, _, presented = header.partition(" ")
+        if scheme.lower() != "bearer" or not secrets.compare_digest(
+            presented.strip(), token
+        ):
+            return JSONResponse(
+                status_code=401,
+                content={"error": "unauthorized"},
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return await call_next(request)
 
     @app.exception_handler(NotFound)
     async def _not_found(_: Request, exc: NotFound) -> JSONResponse:
@@ -545,8 +567,28 @@ def create_app(
 
 
 def app_factory() -> FastAPI:
-    """Build the app for `uvicorn --factory tollgate_ingress.api:app_factory`."""
+    """Build the app for `uvicorn --factory tollgate_ingress.api:app_factory`.
+
+    `TOLLGATE_INGRESS_TOKEN` is required: the API leases ports and settles
+    payments, so it must not start unauthenticated. `TOLLGATE_INGRESS_CASHU_COMMAND`
+    selects the real wallet adapter instead of the in-memory test gateway.
+    """
     import os
 
+    from .cashu import CommandCashuGateway
+
+    token = os.environ.get("TOLLGATE_INGRESS_TOKEN", "").strip()
+    if not token:
+        raise RuntimeError(
+            "TOLLGATE_INGRESS_TOKEN is required; refusing to serve an "
+            "unauthenticated control plane"
+        )
     db = os.environ.get("TOLLGATE_INGRESS_DB", "tollgate-ingress.db")
-    return create_app(Store(db))
+    cashu = None
+    command = os.environ.get("TOLLGATE_INGRESS_CASHU_COMMAND", "").strip()
+    if command:
+        cashu = CommandCashuGateway(
+            command=command,
+            timeout=int(os.environ.get("TOLLGATE_INGRESS_CASHU_TIMEOUT", "60")),
+        )
+    return create_app(Store(db), cashu=cashu, token=token)

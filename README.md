@@ -181,8 +181,18 @@ tollgate-ingress --db ingress.db dns-reconcile \
 ```sh
 python3 -m pip install -e '.[api]'
 TOLLGATE_INGRESS_DB=ingress.db \
-  uvicorn --factory tollgate_ingress.api:app_factory
+TOLLGATE_INGRESS_TOKEN="$(openssl rand -hex 32)" \
+TOLLGATE_INGRESS_CASHU_COMMAND=/opt/tollgate/ingress/cdk-redeem.sh \
+  uvicorn --factory tollgate_ingress.api:app_factory --host 127.0.0.1 --port 8099
 ```
+
+`TOLLGATE_INGRESS_TOKEN` is **required**: the API leases ports and settles
+payments, so it refuses to start unauthenticated. Send
+`Authorization: Bearer <token>` on every request; `/health` is the only
+exempt route. `TOLLGATE_INGRESS_CASHU_COMMAND` selects the wallet adapter
+(the `CommandCashuGateway` contract: token in `CASHU_TOKEN`, amount in
+`CASHU_AMOUNT_MSAT`, a JSON object with `ok`/`mint`/`amount_msat`/`detail` on
+stdout). Without it the in-memory test gateway is used.
 
 The API exposes providers, services, quotes, commits (including
 `/v1/commits/bulk`), leases, meters, receipts, endpoints and DNS reconciliation
