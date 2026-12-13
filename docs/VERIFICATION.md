@@ -167,3 +167,35 @@ NATed through OMR), so this is a real two-subflow measurement, not a proof of
 This is an isolated container netns, not the fleet ingress host. It proves the
 rendered rules and `wg set` commands are valid against a real Linux kernel; the
 fleet host apply remains a separate step.
+
+### E2-R two-independent-uplink bench (2026-12-13)
+
+Client: x280, with genuinely independent uplinks:
+
+- Wi-Fi `192.168.2.12`, public egress `80.187.120.102` (OOB router, direct);
+- USB LTE `192.168.1.250`, public egress `9.246.43.229` (cellular);
+- server OMR `167.235.218.44:65101`, `ss-server --mptcp`.
+
+```text
+ip mptcp monitor:
+  CREATED         saddr4=192.168.2.12  daddr4=167.235.218.44
+  SF_ESTABLISHED  locid=3 saddr4=192.168.1.250 daddr4=167.235.218.44 ifindex=882
+ss -Mti: tcp-ulp-mptcp on both sockets
+OMR server ss -tn: peers 80.187.120.102 and 9.246.43.229
+50 MB download: HTTP 200, 8.25 MB/s
+```
+
+The OMR ACL was temporarily extended with both bench IPs and restored
+afterwards. Cleanup: `ss-local` stopped, both MPTCP endpoints removed, limits
+restored to 8/8, the LTE source route/rule removed, and the ACL restored to
+the original three entries.
+
+This closes E2-R. The provider role remains disabled by default but its
+billing-ready default is now `tollgate_provider_advisory: false`
+(`tg-mptcp-server` `d115dce`). It still needs `tollgate_provider_enabled: true`
+and a live control-plane URL before it posts meters.
+
+The control plane now requires `TOLLGATE_INGRESS_TOKEN` (#54), and the ConWrt
+paid-ingress agent sends `Authorization: Bearer` (`conwrt` #1207). The
+2026-12-13 token-enforcing hardware re-test installed and removed the redirect;
+the 2026-12-09 run recorded the external HTTP 200.
