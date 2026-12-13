@@ -118,7 +118,7 @@ def render_metrics(states: list[dict], now: float | None = None) -> str:
     ]
     for state in states:
         node = _label(state["node"])
-        lines.append(f'hermes_fleet_canary_reachable{{node="{node}"}} {1 if state["reachable"] else 0}')
+        lines.append(f'hermes_fleet_canary_reachable{{canary_node="{node}"}} {1 if state["reachable"] else 0}')
 
     lines += [
         "# HELP hermes_egress_dns_canary_ok 1 when the egress DNS pin canary passes",
@@ -127,7 +127,7 @@ def render_metrics(states: list[dict], now: float | None = None) -> str:
     for state in states:
         if state.get("dns") is not None:
             node = _label(state["node"])
-            lines.append(f'hermes_egress_dns_canary_ok{{node="{node}"}} {_ok(state["dns"])}')
+            lines.append(f'hermes_egress_dns_canary_ok{{canary_node="{node}"}} {_ok(state["dns"])}')
 
     lines += [
         "# HELP hermes_omr_auth_canary_ok 1 when the MT6000 SS2022 auth canary passes",
@@ -136,7 +136,7 @@ def render_metrics(states: list[dict], now: float | None = None) -> str:
     for state in states:
         if state.get("omr") is not None:
             node = _label(state["node"])
-            lines.append(f'hermes_omr_auth_canary_ok{{node="{node}"}} {_ok(state["omr"])}')
+            lines.append(f'hermes_omr_auth_canary_ok{{canary_node="{node}"}} {_ok(state["omr"])}')
 
     return "\n".join(lines) + "\n"
 
