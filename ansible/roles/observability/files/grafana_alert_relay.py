@@ -15,6 +15,7 @@ import json
 import shlex
 import subprocess
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DEFAULT_PORT = 9103
@@ -71,21 +72,25 @@ def operator_alert_argv(
 
 
 def post_to_operator(*, manager: str, topic: str, text: str) -> bool:
-    try:
-        r = subprocess.run(
-            operator_alert_argv(manager=manager, topic=topic, text=text),
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        if r.returncode != 0:
-            print(f"[grafana-alert-relay] operator_alert failed: {r.stderr.strip()[:300]}",
-                  file=sys.stderr)
-        return r.returncode == 0
-    except Exception as exc:  # noqa: BLE001
-        print(f"[grafana-alert-relay] operator_alert error: {type(exc).__name__}: {exc}",
-              file=sys.stderr)
-        return False
+    last_error = ""
+    for attempt in range(3):
+        try:
+            r = subprocess.run(
+                operator_alert_argv(manager=manager, topic=topic, text=text),
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            if r.returncode == 0:
+                return True
+            last_error = (r.stderr or "").strip()[:300]
+        except Exception as exc:  # noqa: BLE001
+            last_error = f"{type(exc).__name__}: {exc}"
+        if attempt < 2:
+            time.sleep(2)
+    print(f"[grafana-alert-relay] operator_alert failed after retries: {last_error}",
+          file=sys.stderr)
+    return False
 
 
 class Handler(BaseHTTPRequestHandler):
