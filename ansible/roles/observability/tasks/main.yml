@@ -110,6 +110,30 @@
     mode: "0644"
   register: obs_alert_copy
 
+- name: Install the Grafana contact point
+  ansible.builtin.template:
+    src: contact-points.yml.j2
+    dest: "{{ obs_stack_dir }}/grafana/provisioning/alerting/contact-points.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: obs_contact_copy
+  when:
+    - obs_alert_relay_enabled | bool
+    - obs_alert_manager_host | length > 0
+
+- name: Install the Grafana notification policy
+  ansible.builtin.copy:
+    src: grafana/provisioning/alerting/notification-policies.yml
+    dest: "{{ obs_stack_dir }}/grafana/provisioning/alerting/notification-policies.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: obs_policy_copy
+  when:
+    - obs_alert_relay_enabled | bool
+    - obs_alert_manager_host | length > 0
+
 - name: Install the fleet canary metrics collector
   ansible.builtin.copy:
     src: fleet_canary_metrics.py
@@ -140,6 +164,40 @@
     state: started
     daemon_reload: true
   when: obs_canary_nodes | length > 0
+
+- name: Install the Grafana alert relay script
+  ansible.builtin.copy:
+    src: grafana_alert_relay.py
+    dest: "{{ obs_alert_relay_script_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart grafana alert relay
+  when:
+    - obs_alert_relay_enabled | bool
+    - obs_alert_manager_host | length > 0
+
+- name: Install the Grafana alert relay service
+  ansible.builtin.template:
+    src: grafana-alert-relay.service.j2
+    dest: /etc/systemd/system/grafana-alert-relay.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart grafana alert relay
+  when:
+    - obs_alert_relay_enabled | bool
+    - obs_alert_manager_host | length > 0
+
+- name: Enable and start the Grafana alert relay
+  ansible.builtin.systemd:
+    name: grafana-alert-relay.service
+    enabled: true
+    state: started
+    daemon_reload: true
+  when:
+    - obs_alert_relay_enabled | bool
+    - obs_alert_manager_host | length > 0
 
 - name: Create the Grafana admin password once
   ansible.builtin.shell: |
@@ -263,9 +321,12 @@
   when: obs_datasource_copy.changed
   changed_when: true
 
-- name: Restart Grafana when the alert rules change
+- name: Restart Grafana when alerting provisioning changes
   ansible.builtin.command: docker restart observability-grafana-1
-  when: obs_alert_copy.changed
+  when: >-
+    obs_alert_copy.changed
+    or (obs_contact_copy is defined and obs_contact_copy.changed)
+    or (obs_policy_copy is defined and obs_policy_copy.changed)
   changed_when: true
 
 - name: Reload VictoriaMetrics when the scrape list changes

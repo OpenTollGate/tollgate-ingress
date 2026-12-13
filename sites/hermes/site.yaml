@@ -153,6 +153,11 @@ spec:
       - cobrador
       - t440
     canary_interval_s: 120
+    # Grafana alert webhook -> the manager's operator_alert.py -> the
+    # operator-alerts Nostr/Buzz channel.
+    alert_manager: cobrador
+    alert_user: c03rad0r
+    alert_topic: grafana-fleet-canary
     # The exporter runs on x280 behind the MT6000 NAT. Reach it over the
     # existing x280 -> hermes-nvme reverse SSH tunnel (127.0.0.1:2222) instead
     # of depending on an ad-hoc FIPS peer path.

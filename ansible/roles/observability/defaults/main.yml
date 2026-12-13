@@ -61,3 +61,12 @@ obs_canary_user: debian
 obs_canary_timeout_s: 20
 obs_canary_script_path: /usr/local/sbin/hermes_fleet_canary_metrics.py
 obs_canary_textfile_dir: "{{ obs_stack_dir }}/textfile"
+
+# Grafana -> operator channel relay. Disabled when no manager is configured.
+obs_alert_relay_enabled: true
+obs_alert_relay_bind: 127.0.0.1
+obs_alert_relay_port: 9103
+obs_alert_relay_script_path: /usr/local/sbin/grafana_alert_relay.py
+obs_alert_manager_host: ""
+obs_alert_manager_user: ""
+obs_alert_topic: grafana-fleet-canary

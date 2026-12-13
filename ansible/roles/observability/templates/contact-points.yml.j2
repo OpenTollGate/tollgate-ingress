@@ -1,0 +1,15 @@
+apiVersion: 1
+# Provisioned contact point: Grafana POSTs to the local relay, which forwards a
+# short summary to the existing operator Nostr/Buzz channel via the manager's
+# operator_alert.py. The URL is loopback-only because Grafana uses host
+# networking and the relay listens on 127.0.0.1.
+contactPoints:
+  - orgId: 1
+    name: operator-nostr
+    receivers:
+      - uid: operator-nostr
+        type: webhook
+        disableResolveMessage: false
+        settings:
+          url: http://127.0.0.1:{{ obs_alert_relay_port }}/grafana
+          httpMethod: POST

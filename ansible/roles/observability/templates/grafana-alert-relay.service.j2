@@ -1,0 +1,14 @@
+[Unit]
+Description=Grafana webhook -> operator alert channel relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ obs_canary_user }}
+ExecStart=/usr/bin/python3 {{ obs_alert_relay_script_path }} --bind {{ obs_alert_relay_bind }} --port {{ obs_alert_relay_port }} --manager "{{ obs_alert_manager_user ~ '@' if obs_alert_manager_user else '' }}{{ obs_alert_manager_host }}" --topic {{ obs_alert_topic }}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

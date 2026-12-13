@@ -180,3 +180,40 @@ def test_site_renders_canary_nodes():
     src = (ROOT / "src/tollgate_ingress/site.py").read_text()
     assert "obs_canary_nodes" in src
     assert "obs_canary_interval_s" in src
+
+
+def test_grafana_alert_relay_is_wired():
+    tasks = (ROLE / "tasks/main.yml").read_text()
+    assert "grafana_alert_relay.py" in tasks
+    assert "contact-points.yml.j2" in tasks
+    assert "notification-policies.yml" in tasks
+    assert "grafana-alert-relay.service" in tasks
+    defaults = (ROLE / "defaults/main.yml").read_text()
+    assert "obs_alert_relay_enabled: true" in defaults
+    assert "obs_alert_manager_host:" in defaults
+    relay = (ROLE / "files/grafana_alert_relay.py").read_text()
+    assert "operator_alert.py" in relay
+    assert "format_alert" in relay
+
+
+def test_site_renders_alert_manager():
+    site = (ROOT / "sites/hermes/site.yaml").read_text()
+    assert "alert_manager: cobrador" in site
+    assert "alert_user: c03rad0r" in site
+    schema = (ROOT / "schema/site.schema.json").read_text()
+    assert '"alert_manager"' in schema
+    assert '"alert_topic"' in schema
+    src = (ROOT / "src/tollgate_ingress/site.py").read_text()
+    assert "obs_alert_manager_host" in src
+    assert "obs_alert_topic" in src
+
+
+def test_contact_and_notification_policy_are_provisioned():
+    contact = (ROLE / "templates/contact-points.yml.j2").read_text()
+    assert "operator-nostr" in contact
+    assert "127.0.0.1:{{ obs_alert_relay_port }}/grafana" in contact
+    policy = (
+        ROLE / "files/grafana/provisioning/alerting/notification-policies.yml"
+    ).read_text()
+    assert "operator-nostr" in policy
+    assert "severity = warning" in policy
