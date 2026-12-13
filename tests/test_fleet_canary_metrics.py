@@ -54,3 +54,28 @@ def test_ssh_argv_is_noninteractive():
     assert "BatchMode=yes" in argv
     assert "ConnectTimeout=8" in argv
     assert argv[-2] == "x280"
+
+
+def test_collect_treats_stdout_as_reachable(monkeypatch):
+    class R:
+        returncode = 1
+        stdout = '{"ok": true}\n__SEP__\n'
+        stderr = "bash: warning: setlocale: LC_ALL"
+
+    monkeypatch.setattr(fcm, "_run", lambda *a, **k: R())
+    states = fcm.collect(["x240"])
+    assert states[0]["reachable"] is True
+    assert states[0]["dns"] == {"ok": True}
+    assert states[0]["error"] == ""
+
+
+def test_collect_treats_empty_output_as_unreachable(monkeypatch):
+    class R:
+        returncode = 255
+        stdout = ""
+        stderr = "ssh: connect to host x240 port 22: Connection timed out"
+
+    monkeypatch.setattr(fcm, "_run", lambda *a, **k: R())
+    states = fcm.collect(["x240"])
+    assert states[0]["reachable"] is False
+    assert "Connection timed out" in states[0]["error"]

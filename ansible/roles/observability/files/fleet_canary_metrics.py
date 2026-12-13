@@ -31,7 +31,8 @@ DEFAULT_TIMEOUT = 20
 REMOTE_SCRIPT = (
     'cat /run/hermes-egress-dns-canary.json 2>/dev/null; '
     'printf "\\n__SEP__\\n"; '
-    'cat ~/.hermes/bot/mt6000_omr_auth_canary.json 2>/dev/null'
+    'cat ~/.hermes/bot/mt6000_omr_auth_canary.json 2>/dev/null; '
+    'exit 0'
 )
 
 SEP = "__SEP__"
@@ -81,8 +82,12 @@ def collect(nodes: list[str], timeout: int = DEFAULT_TIMEOUT) -> list[dict]:
         if not node:
             continue
         r = _run(ssh_argv(node), timeout=timeout)
-        reachable = r.returncode == 0
-        dns, omr = parse_pair(r.stdout if reachable else "")
+        out = r.stdout or ""
+        dns, omr = parse_pair(out)
+        # A missing OMR JSON makes the last remote `cat` non-zero; the explicit
+        # `exit 0` plus "stdout means reachable" keeps a reachable DNS-only node
+        # from being reported as unreachable.
+        reachable = bool(out.strip())
         states.append({
             "node": node,
             "reachable": reachable,
