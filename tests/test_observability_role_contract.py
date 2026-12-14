@@ -84,6 +84,7 @@ def test_tasks_are_site_driven():
     assert "loop: \"{{ obs_allowed_sources }}\"" in tasks
     assert "grafana/provisioning/dashboards/json/" in tasks
     assert "mt6000-exporter-tunnel.service.j2" in tasks
+    assert "Retire the legacy MT6000 exporter tunnel" in tasks
     assert "docker_compose_v2" in tasks
     # No site-specific address may be baked into the generic role.
     for needle in ("fd36:", "fdb8:", "192.168.50.", "23.182.128.219"):
