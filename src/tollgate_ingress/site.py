@@ -266,6 +266,8 @@ def validate_site(data: dict[str, Any]) -> None:
                 "mt6000_exporter_port",
                 "vps_exporter_tunnel_port",
                 "node_exporter_port",
+                "labgrid_exporter_tunnel_port",
+                "labgrid_node",
                 "canary_nodes",
                 "canary_interval_s",
                 "alert_manager",
@@ -690,6 +692,30 @@ def _render_scrape(
                 ],
             }
         )
+    # Labgrid bench (x280 serial fleet): the metrics exporter on x280 is
+    # reached through a loopback tunnel on the observability host. The job is
+    # rendered here, not hand-added to scrape.yml, so a converge keeps it and
+    # its reachability probe (which can take a PROBE_TIMEOUT per dead place).
+    scrape_configs.append(
+        {
+            "job_name": "labgrid",
+            "metrics_path": "/metrics",
+            "scrape_timeout": "20s",
+            "static_configs": [
+                {
+                    "targets": [
+                        "127.0.0.1:"
+                        f"{obs.get('labgrid_exporter_tunnel_port', 19102)}"
+                    ],
+                    "labels": {
+                        **labels,
+                        "node": obs.get("labgrid_node", "x280"),
+                        "role": "labgrid-bench",
+                    },
+                }
+            ],
+        }
+    )
     return {"scrape_configs": scrape_configs}
 
 
