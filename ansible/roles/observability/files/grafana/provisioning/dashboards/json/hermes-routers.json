@@ -12,7 +12,7 @@
   "description": "Every router the fleet touches: the mt6000 WAN bond router with live leg/MPTCP/Wi-Fi metrics, the nr7101 modem, and the labgrid bench routers (state only \u2014 they are powered off between runs).",
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "refresh": "30s",
   "time": {
     "from": "now-6h",
@@ -1784,7 +1784,7 @@
     },
     {
       "id": 35,
-      "type": "text",
+      "type": "canvas",
       "title": "Lab network map (topology + subnets)",
       "description": "Static topology from configs/labgrid/address-plan.yaml and the hermes site; the live IPs/reachability/lease are in the Labgrid place status table below.",
       "gridPos": {
@@ -1794,8 +1794,310 @@
         "y": 11
       },
       "options": {
-        "mode": "markdown",
-        "content": "```mermaid\nflowchart LR\n  house[\"house LAN<br/>192.168.2.0/24<br/>gw 192.168.2.1\"]\n  mt6000[\"MT6000 WAN bond<br/>lan5 192.168.2.20<br/>br-private 192.168.50.1/24\"]\n  x280[\"x280 lab host<br/>WiFi 192.168.2.12<br/>DUT NIC 192.168.98.201\"]\n  dut[\"gl-mt3000 / tollgate-9BD4<br/>WAN 192.168.50.205<br/>mgmt 192.168.98.1/24<br/>serial BG046H5F\"]\n  nr[\"NR7101<br/>192.168.1.1/24\"]\n  guest[\"TollGate guest bridge<br/>192.168.99.1/24\"]\n  vlab[\"PRTA virtual lab<br/>10.99.99.0/24\"]\n  house --- mt6000\n  mt6000 ---|192.168.50.0/24| dut\n  dut ---|192.168.98.0/24| x280\n  house --- x280\n  nr --- x280\n  dut ---|192.168.99.0/24| guest\n  vlab -.- x280\n```"
+        "inlineEditing": false,
+        "tooltip": {
+          "mode": "single"
+        },
+        "root": {
+          "elements": [
+            {
+              "type": "rectangle",
+              "name": "house",
+              "placement": {
+                "left": 20,
+                "top": 20,
+                "width": 200,
+                "height": 74
+              },
+              "background": {
+                "color": {
+                  "fixed": "dark-blue"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "dark-gray"
+                }
+              },
+              "text": {
+                "text": "house LAN\n192.168.2.0/24\ngw 192.168.2.1",
+                "color": {
+                  "fixed": "text"
+                },
+                "size": 14
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "mt6000",
+              "placement": {
+                "left": 260,
+                "top": 20,
+                "width": 230,
+                "height": 74
+              },
+              "background": {
+                "color": {
+                  "fixed": "dark-green"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "dark-gray"
+                }
+              },
+              "text": {
+                "text": "MT6000 WAN bond\nlan5 192.168.2.20\nbr-private 192.168.50.1/24",
+                "color": {
+                  "fixed": "text"
+                },
+                "size": 14
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "dut",
+              "placement": {
+                "left": 530,
+                "top": 20,
+                "width": 250,
+                "height": 92
+              },
+              "background": {
+                "color": {
+                  "fixed": "dark-orange"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "dark-gray"
+                }
+              },
+              "text": {
+                "text": "gl-mt3000 / tollgate-9BD4\nWAN 192.168.50.205\nmgmt 192.168.98.1/24\nserial BG046H5F",
+                "color": {
+                  "fixed": "text"
+                },
+                "size": 14
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "x280",
+              "placement": {
+                "left": 820,
+                "top": 20,
+                "width": 200,
+                "height": 92
+              },
+              "background": {
+                "color": {
+                  "fixed": "dark-purple"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "dark-gray"
+                }
+              },
+              "text": {
+                "text": "x280 lab host\nWiFi 192.168.2.12\nDUT NIC 192.168.98.201",
+                "color": {
+                  "fixed": "text"
+                },
+                "size": 14
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "nr",
+              "placement": {
+                "left": 260,
+                "top": 150,
+                "width": 180,
+                "height": 60
+              },
+              "background": {
+                "color": {
+                  "fixed": "dark-red"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "dark-gray"
+                }
+              },
+              "text": {
+                "text": "NR7101\n192.168.1.1/24",
+                "color": {
+                  "fixed": "text"
+                },
+                "size": 14
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "guest",
+              "placement": {
+                "left": 530,
+                "top": 150,
+                "width": 220,
+                "height": 60
+              },
+              "background": {
+                "color": {
+                  "fixed": "dark-yellow"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "dark-gray"
+                }
+              },
+              "text": {
+                "text": "TollGate guest bridge\n192.168.99.1/24",
+                "color": {
+                  "fixed": "text"
+                },
+                "size": 14
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "vlab",
+              "placement": {
+                "left": 820,
+                "top": 150,
+                "width": 200,
+                "height": 60
+              },
+              "background": {
+                "color": {
+                  "fixed": "dark-gray"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "dark-gray"
+                }
+              },
+              "text": {
+                "text": "PRTA virtual lab\n10.99.99.0/24",
+                "color": {
+                  "fixed": "text"
+                },
+                "size": 14
+              }
+            }
+          ],
+          "connections": [
+            {
+              "source": {
+                "name": "house"
+              },
+              "target": {
+                "name": "mt6000"
+              },
+              "path": "straight",
+              "color": {
+                "fixed": "text"
+              },
+              "size": {
+                "fixed": 2
+              }
+            },
+            {
+              "source": {
+                "name": "mt6000"
+              },
+              "target": {
+                "name": "dut"
+              },
+              "path": "straight",
+              "color": {
+                "fixed": "text"
+              },
+              "size": {
+                "fixed": 2
+              }
+            },
+            {
+              "source": {
+                "name": "dut"
+              },
+              "target": {
+                "name": "x280"
+              },
+              "path": "straight",
+              "color": {
+                "fixed": "text"
+              },
+              "size": {
+                "fixed": 2
+              }
+            },
+            {
+              "source": {
+                "name": "house"
+              },
+              "target": {
+                "name": "x280"
+              },
+              "path": "curved",
+              "color": {
+                "fixed": "text"
+              },
+              "size": {
+                "fixed": 2
+              }
+            },
+            {
+              "source": {
+                "name": "nr"
+              },
+              "target": {
+                "name": "x280"
+              },
+              "path": "curved",
+              "color": {
+                "fixed": "text"
+              },
+              "size": {
+                "fixed": 2
+              }
+            },
+            {
+              "source": {
+                "name": "dut"
+              },
+              "target": {
+                "name": "guest"
+              },
+              "path": "straight",
+              "color": {
+                "fixed": "text"
+              },
+              "size": {
+                "fixed": 2
+              }
+            },
+            {
+              "source": {
+                "name": "vlab"
+              },
+              "target": {
+                "name": "x280"
+              },
+              "path": "curved",
+              "color": {
+                "fixed": "text"
+              },
+              "size": {
+                "fixed": 2
+              }
+            }
+          ]
+        }
       }
     }
   ],
