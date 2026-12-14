@@ -78,7 +78,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "count(mt6000_leg_up{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"} == 0)",
+          "expr": "sum((mt6000_leg_up{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"} == bool 0)) or vector(0)",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -178,7 +178,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(mt6000_leg_up{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"})",
+          "expr": "sum(mt6000_leg_up{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}) or vector(0)",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -282,7 +282,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(mt6000_leg_rx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "expr": "sum(rate(mt6000_leg_rx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[1m]))*8/1e6",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -378,7 +378,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(mt6000_leg_tx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "expr": "sum(rate(mt6000_leg_tx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[1m]))*8/1e6",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -474,7 +474,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(mt6000_leg_rx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[$__range])) + sum(increase(mt6000_leg_tx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[$__range]))",
+          "expr": "sum(increase(mt6000_leg_rx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[$__range])) + sum(increase(mt6000_leg_tx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[$__range]))",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -570,7 +570,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(mt6000_ap_client_tx_bitrate_mbps{instance=\"127.0.0.1:19101\"}) - sum(rate(mt6000_leg_rx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "expr": "max(mt6000_ap_client_tx_bitrate_mbps{job=\"mt6000\"}) - sum(rate(mt6000_leg_rx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[1m]))*8/1e6",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -666,7 +666,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(mt6000_mptcp_endpoints{instance=\"127.0.0.1:19101\"})",
+          "expr": "max(mt6000_mptcp_endpoints{job=\"mt6000\"})",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -762,7 +762,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "min(up{job=~\"mt6000|vps|ingress|node\"})",
+          "expr": "min(up{job=~\"mt6000|vps|ingress|node\"}) * (min(mt6000_exporter_up{job=\"mt6000\"}) or vector(0))",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -863,7 +863,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (device)(rate(mt6000_leg_rx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "expr": "sum by (device)(rate(mt6000_leg_rx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[1m]))*8/1e6",
           "legendFormat": "RX Mbit/s",
           "instant": true,
           "format": "table",
@@ -874,7 +874,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum by (device)(rate(mt6000_leg_tx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "expr": "sum by (device)(rate(mt6000_leg_tx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[1m]))*8/1e6",
           "legendFormat": "TX Mbit/s",
           "instant": true,
           "format": "table",
@@ -885,7 +885,7 @@
         },
         {
           "refId": "C",
-          "expr": "max by (device)(mt6000_link_speed_mbps{instance=\"127.0.0.1:19101\"} or mt6000_wifi_bitrate_mbps{instance=\"127.0.0.1:19101\"})",
+          "expr": "max by (device)(mt6000_link_speed_mbps{job=\"mt6000\"} or mt6000_wifi_bitrate_mbps{job=\"mt6000\"})",
           "legendFormat": "Link Mbit/s",
           "instant": true,
           "format": "table",
@@ -896,7 +896,7 @@
         },
         {
           "refId": "D",
-          "expr": "max by (device)(mt6000_leg_latency_ms{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"})",
+          "expr": "max by (device)(mt6000_leg_latency_ms{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"})",
           "legendFormat": "Latency ms",
           "instant": true,
           "format": "table",
@@ -907,7 +907,7 @@
         },
         {
           "refId": "E",
-          "expr": "max by (device)(mt6000_leg_loss_pct{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"})",
+          "expr": "max by (device)(mt6000_leg_loss_pct{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"})",
           "legendFormat": "Loss %",
           "instant": true,
           "format": "table",
@@ -918,7 +918,7 @@
         },
         {
           "refId": "F",
-          "expr": "max by (device)(mt6000_leg_up{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"})",
+          "expr": "max by (device)(mt6000_leg_up{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"})",
           "legendFormat": "Up",
           "instant": true,
           "format": "table",
@@ -929,7 +929,7 @@
         },
         {
           "refId": "G",
-          "expr": "100 * sum by (device)(rate(mt6000_leg_rx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[1m])) / scalar(sum(rate(mt6000_leg_rx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[1m])))",
+          "expr": "100 * sum by (device)(rate(mt6000_leg_rx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[1m])) / scalar(sum(rate(mt6000_leg_rx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[1m])))",
           "legendFormat": "Share %",
           "instant": true,
           "format": "table",
@@ -940,7 +940,7 @@
         },
         {
           "refId": "H",
-          "expr": "max by (device)((rate(mt6000_leg_rx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[1m])*8/1e6) / (mt6000_link_speed_mbps{instance=\"127.0.0.1:19101\"} or mt6000_wifi_bitrate_mbps{instance=\"127.0.0.1:19101\"}))",
+          "expr": "max by (device)((rate(mt6000_leg_rx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[1m])*8/1e6) / (mt6000_link_speed_mbps{job=\"mt6000\"} or mt6000_wifi_bitrate_mbps{job=\"mt6000\"}))",
           "legendFormat": "Util %",
           "instant": true,
           "format": "table",
@@ -1243,7 +1243,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(mt6000_leg_rx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "expr": "sum(rate(mt6000_leg_rx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[1m]))*8/1e6",
           "legendFormat": "RX",
           "datasource": {
             "type": "prometheus",
@@ -1252,7 +1252,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum(rate(mt6000_leg_tx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[1m]))*8/1e6",
+          "expr": "sum(rate(mt6000_leg_tx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[1m]))*8/1e6",
           "legendFormat": "TX",
           "datasource": {
             "type": "prometheus",
@@ -1357,7 +1357,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum by (device)(rate(mt6000_leg_rx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[1m])) / scalar(sum(rate(mt6000_leg_rx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5|phy1-sta0\"}[1m])))",
+          "expr": "100 * sum by (device)(rate(mt6000_leg_rx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[1m])) / scalar(sum(rate(mt6000_leg_rx_bytes_total{job=\"mt6000\",device=~\"lan3|lan5|phy0-sta0|phy1-sta0\"}[1m])))",
           "legendFormat": "{{device}}",
           "datasource": {
             "type": "prometheus",
@@ -1463,7 +1463,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (device)(rate(mt6000_leg_rx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"$link\"}[1m]))*8/1e6",
+          "expr": "sum by (device)(rate(mt6000_leg_rx_bytes_total{job=\"mt6000\",device=~\"$link\"}[1m]))*8/1e6",
           "legendFormat": "{{device}}",
           "datasource": {
             "type": "prometheus",
@@ -1568,7 +1568,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (device)(rate(mt6000_leg_tx_bytes_total{instance=\"127.0.0.1:19101\",device=~\"$link\"}[1m]))*8/1e6",
+          "expr": "sum by (device)(rate(mt6000_leg_tx_bytes_total{job=\"mt6000\",device=~\"$link\"}[1m]))*8/1e6",
           "legendFormat": "{{device}}",
           "datasource": {
             "type": "prometheus",
@@ -1726,7 +1726,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "mt6000_leg_latency_ms{instance=\"127.0.0.1:19101\",device=~\"$link\"}",
+          "expr": "mt6000_leg_latency_ms{job=\"mt6000\",device=~\"$link\"}",
           "legendFormat": "{{device}}",
           "datasource": {
             "type": "prometheus",
@@ -1823,7 +1823,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "mt6000_leg_loss_pct{instance=\"127.0.0.1:19101\",device=~\"$link\"}",
+          "expr": "mt6000_leg_loss_pct{job=\"mt6000\",device=~\"$link\"}",
           "legendFormat": "{{device}}",
           "datasource": {
             "type": "prometheus",
@@ -1920,7 +1920,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "mt6000_link_speed_mbps{instance=\"127.0.0.1:19101\",device=~\"lan3|lan5\"}",
+          "expr": "mt6000_link_speed_mbps{job=\"mt6000\",device=~\"lan3|lan5\"}",
           "legendFormat": "{{device}} wired",
           "datasource": {
             "type": "prometheus",
@@ -1929,7 +1929,7 @@
         },
         {
           "refId": "B",
-          "expr": "mt6000_wifi_bitrate_mbps{instance=\"127.0.0.1:19101\",device=\"phy1-sta0\"}",
+          "expr": "mt6000_wifi_bitrate_mbps{job=\"mt6000\",device=\"phy1-sta0\"}",
           "legendFormat": "phy1-sta0 wifi",
           "datasource": {
             "type": "prometheus",
@@ -2062,7 +2062,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "mt6000_ap_client_tx_bitrate_mbps{instance=\"127.0.0.1:19101\"}",
+          "expr": "mt6000_ap_client_tx_bitrate_mbps{job=\"mt6000\"}",
           "legendFormat": "Client {{mac}} TX",
           "datasource": {
             "type": "prometheus",
@@ -2071,7 +2071,7 @@
         },
         {
           "refId": "B",
-          "expr": "mt6000_ap_client_rx_bitrate_mbps{instance=\"127.0.0.1:19101\"}",
+          "expr": "mt6000_ap_client_rx_bitrate_mbps{job=\"mt6000\"}",
           "legendFormat": "Client {{mac}} RX",
           "datasource": {
             "type": "prometheus",
@@ -2169,7 +2169,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "mt6000_ap_client_signal_dbm{instance=\"127.0.0.1:19101\"}",
+          "expr": "mt6000_ap_client_signal_dbm{job=\"mt6000\"}",
           "legendFormat": "Client {{mac}}",
           "datasource": {
             "type": "prometheus",
@@ -2267,7 +2267,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "mt6000_cpu_busy_ratio{instance=\"127.0.0.1:19101\"}",
+          "expr": "mt6000_cpu_busy_ratio{job=\"mt6000\"}",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -2465,7 +2465,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "mt6000_memory_used_ratio{instance=\"127.0.0.1:19101\"}",
+          "expr": "mt6000_memory_used_ratio{job=\"mt6000\"}",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -2663,7 +2663,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(mt6000_mptcp_endpoints_backup{instance=\"127.0.0.1:19101\"})",
+          "expr": "max(mt6000_mptcp_endpoints_backup{job=\"mt6000\"})",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -2754,7 +2754,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(mt6000_exporter_up{instance=\"127.0.0.1:19101\"})",
+          "expr": "max(mt6000_exporter_up{job=\"mt6000\"})",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -2853,7 +2853,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(mt6000_load1{instance=\"127.0.0.1:19101\"})",
+          "expr": "max(mt6000_load1{job=\"mt6000\"})",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -3084,6 +3084,73 @@
           "fields": ""
         }
       }
+    },
+    {
+      "id": 74,
+      "type": "stat",
+      "title": "Telemetry age",
+      "description": "Seconds since the last mt6000_exporter_up sample. No data means the exporter has never reported; a rising value means the MT6000 scrape is stale.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 70,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - max(timestamp(mt6000_exporter_up{job=\"mt6000\"}))",
+          "legendFormat": "telemetry age",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 300
+              },
+              {
+                "color": "red",
+                "value": 900
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "value"
+      }
     }
   ],
   "refresh": "30s",
@@ -3100,7 +3167,7 @@
         "name": "link",
         "label": "Link",
         "type": "custom",
-        "query": "lan3,lan5,phy1-sta0",
+        "query": "lan3,lan5,phy0-sta0,phy1-sta0",
         "options": [
           {
             "selected": true,

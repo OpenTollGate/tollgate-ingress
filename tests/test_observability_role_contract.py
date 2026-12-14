@@ -17,7 +17,7 @@ def test_dashboard_is_valid_and_provisionable():
     data = json.loads(DASHBOARD.read_text())
     assert data["uid"] == "mt6000-bond"
     assert data["title"] == "MT6000 Multi-WAN Bond"
-    assert len(data["panels"]) == 29
+    assert len(data["panels"]) == 30
     titles = {panel["title"] for panel in data["panels"]}
     for needle in (
         "Links down",
@@ -40,6 +40,7 @@ def test_dashboard_is_valid_and_provisionable():
         "MT6000 CPU",
         "VPS CPU",
         "Scrape / mesh health",
+        "Telemetry age",
     ):
         assert needle in titles, needle
     for panel in data["panels"]:
@@ -49,7 +50,14 @@ def test_dashboard_is_valid_and_provisionable():
         assert panel["targets"], panel["title"]
     text = json.dumps(data)
     assert "[fd36:" not in text
-    assert "127.0.0.1:19101" in text
+    exprs = [
+        target["expr"]
+        for panel in data["panels"]
+        for target in panel.get("targets", [])
+        if "expr" in target
+    ]
+    assert all('instance="127.0.0.1:19101"' not in expr for expr in exprs)
+    assert any('job="mt6000"' in expr for expr in exprs)
 
 
 def test_role_dashboard_matches_the_canonical_copy():
