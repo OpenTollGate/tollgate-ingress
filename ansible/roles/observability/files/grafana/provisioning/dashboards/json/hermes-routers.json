@@ -12,7 +12,7 @@
   "description": "Every router the fleet touches: the mt6000 WAN bond router with live leg/MPTCP/Wi-Fi metrics, the nr7101 modem, and the labgrid bench routers (state only \u2014 they are powered off between runs).",
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "30s",
   "time": {
     "from": "now-6h",
@@ -438,7 +438,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 19
+        "y": 29
       },
       "fieldConfig": {
         "defaults": {
@@ -514,7 +514,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 19
+        "y": 29
       },
       "fieldConfig": {
         "defaults": {
@@ -585,7 +585,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 19
+        "y": 29
       },
       "fieldConfig": {
         "defaults": {
@@ -665,7 +665,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 27
+        "y": 37
       },
       "fieldConfig": {
         "defaults": {
@@ -736,7 +736,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 27
+        "y": 37
       },
       "fieldConfig": {
         "defaults": {
@@ -829,7 +829,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 35
+        "y": 45
       },
       "fieldConfig": {
         "defaults": {
@@ -930,7 +930,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 35
+        "y": 45
       },
       "fieldConfig": {
         "defaults": {
@@ -1011,7 +1011,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 43
+        "y": 53
       },
       "fieldConfig": {
         "defaults": {
@@ -1092,7 +1092,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 43
+        "y": 53
       },
       "fieldConfig": {
         "defaults": {
@@ -1163,7 +1163,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 51
+        "y": 61
       },
       "fieldConfig": {
         "defaults": {
@@ -1239,7 +1239,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 51
+        "y": 61
       },
       "fieldConfig": {
         "defaults": {
@@ -1315,7 +1315,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 59
+        "y": 69
       },
       "fieldConfig": {
         "defaults": {
@@ -1386,7 +1386,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 59
+        "y": 69
       },
       "fieldConfig": {
         "defaults": {
@@ -1654,7 +1654,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 11
+        "y": 21
       },
       "fieldConfig": {
         "defaults": {
@@ -1717,7 +1717,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 11
+        "y": 21
       },
       "fieldConfig": {
         "defaults": {
@@ -1781,6 +1781,22 @@
           "refId": "A"
         }
       ]
+    },
+    {
+      "id": 35,
+      "type": "text",
+      "title": "Lab network map (topology + subnets)",
+      "description": "Static topology from configs/labgrid/address-plan.yaml and the hermes site; the live IPs/reachability/lease are in the Labgrid place status table below.",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 11
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "```mermaid\nflowchart LR\n  house[\"house LAN<br/>192.168.2.0/24<br/>gw 192.168.2.1\"]\n  mt6000[\"MT6000 WAN bond<br/>lan5 192.168.2.20<br/>br-private 192.168.50.1/24\"]\n  x280[\"x280 lab host<br/>WiFi 192.168.2.12<br/>DUT NIC 192.168.98.201\"]\n  dut[\"gl-mt3000 / tollgate-9BD4<br/>WAN 192.168.50.205<br/>mgmt 192.168.98.1/24<br/>serial BG046H5F\"]\n  nr[\"NR7101<br/>192.168.1.1/24\"]\n  guest[\"TollGate guest bridge<br/>192.168.99.1/24\"]\n  vlab[\"PRTA virtual lab<br/>10.99.99.0/24\"]\n  house --- mt6000\n  mt6000 ---|192.168.50.0/24| dut\n  dut ---|192.168.98.0/24| x280\n  house --- x280\n  nr --- x280\n  dut ---|192.168.99.0/24| guest\n  vlab -.- x280\n```"
+      }
     }
   ],
   "templating": {
