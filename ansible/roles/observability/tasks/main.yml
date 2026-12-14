@@ -308,6 +308,26 @@
   changed_when: false
   when: obs_mt6000_tunnel_enabled | bool
 
+- name: Retire the legacy MT6000 exporter tunnel when disabled
+  when: not (obs_mt6000_tunnel_enabled | bool)
+  block:
+    - name: Stop the legacy MT6000 exporter tunnel
+      ansible.builtin.systemd:
+        name: mt6000-exporter-tunnel
+        enabled: false
+        state: stopped
+      failed_when: false
+
+    - name: Remove the legacy MT6000 exporter tunnel unit
+      ansible.builtin.file:
+        path: /etc/systemd/system/mt6000-exporter-tunnel.service
+        state: absent
+
+    - name: Reload systemd after removing the tunnel
+      ansible.builtin.command: systemctl daemon-reload
+      changed_when: false
+      failed_when: false
+
 - name: Converge the observability stack
   community.docker.docker_compose_v2:
     project_src: "{{ obs_stack_dir }}"
