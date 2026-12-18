@@ -727,6 +727,10 @@ def _render_scrape(
                 "job_name": "hermes-fleet",
                 "metrics_path": "/metrics",
                 "scrape_timeout": "20s",
+                # The exporter carries its own per-node `node` label; keep it
+                # instead of letting the target label collapse every series
+                # onto the observability host.
+                "honor_labels": True,
                 "static_configs": [
                     {
                         "targets": [
