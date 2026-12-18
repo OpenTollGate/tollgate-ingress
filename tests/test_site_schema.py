@@ -93,6 +93,7 @@ def test_render_hermes_writes_the_expected_files(tmp_path):
     assert jobs["hermes-fleet"]["static_configs"][0]["targets"] == ["127.0.0.1:9104"]
     assert jobs["hermes-fleet"]["static_configs"][0]["labels"]["role"] == "fleet-health"
     assert jobs["hermes-fleet"]["static_configs"][0]["labels"]["node"] == "hermes-nvme"
+    assert jobs["hermes-fleet"]["honor_labels"] is True
 
     caddy = files["caddy"].read_text()
     assert "http://bond.orangesync.tech {" in caddy

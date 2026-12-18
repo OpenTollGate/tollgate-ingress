@@ -124,6 +124,7 @@ def test_hermes_site_declares_and_renders_fleet_exporter_scrape(tmp_path):
     assert labels["node"] == "hermes-nvme"
     assert labels["role"] == "fleet-health"
     assert labels["stack"] == "observability"
+    assert job.get("honor_labels") is True
 
 
 def test_scrape_job_is_opt_in_and_validated():
