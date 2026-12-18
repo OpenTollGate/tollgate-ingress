@@ -266,6 +266,7 @@ def validate_site(data: dict[str, Any]) -> None:
                 "mt6000_exporter_port",
                 "vps_exporter_tunnel_port",
                 "node_exporter_port",
+                "fleet_exporter_port",
                 "labgrid_exporter_tunnel_port",
                 "labgrid_node",
                 "canary_nodes",
@@ -311,6 +312,10 @@ def validate_site(data: dict[str, Any]) -> None:
                 _ip(source, "spec.observability.allowed_sources")
         if "scrape_source" in obs:
             _ip(obs["scrape_source"], "spec.observability.scrape_source")
+        if "fleet_exporter_port" in obs:
+            port = obs["fleet_exporter_port"]
+            if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
+                raise SiteError("spec.observability.fleet_exporter_port must be 1..65535")
         if "canary_nodes" in obs:
             nodes = obs["canary_nodes"]
             if not isinstance(nodes, list) or not all(
@@ -716,6 +721,26 @@ def _render_scrape(
             ],
         }
     )
+    if "fleet_exporter_port" in obs:
+        scrape_configs.append(
+            {
+                "job_name": "hermes-fleet",
+                "metrics_path": "/metrics",
+                "scrape_timeout": "20s",
+                "static_configs": [
+                    {
+                        "targets": [
+                            f"127.0.0.1:{obs['fleet_exporter_port']}"
+                        ],
+                        "labels": {
+                            **labels,
+                            "node": obs_node.get("name", "observability"),
+                            "role": "fleet-health",
+                        },
+                    }
+                ],
+            }
+        )
     return {"scrape_configs": scrape_configs}
 
 
