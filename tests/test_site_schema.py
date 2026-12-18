@@ -82,7 +82,7 @@ def test_render_hermes_writes_the_expected_files(tmp_path):
 
     scrape = yaml.safe_load(files["scrape"].read_text())
     jobs = {job["job_name"]: job for job in scrape["scrape_configs"]}
-    assert set(jobs) == {"mt6000", "vps", "node", "ingress", "labgrid"}
+    assert set(jobs) == {"mt6000", "vps", "node", "ingress", "labgrid", "hermes-fleet"}
     target = jobs["mt6000"]["static_configs"][0]["targets"][0]
     assert target == "127.0.0.1:19101"
     assert jobs["vps"]["static_configs"][0]["targets"] == ["127.0.0.1:19100"]
@@ -90,6 +90,9 @@ def test_render_hermes_writes_the_expected_files(tmp_path):
     assert jobs["ingress"]["static_configs"][0]["targets"] == ["127.0.0.1:9102"]
     assert jobs["labgrid"]["static_configs"][0]["targets"] == ["127.0.0.1:19102"]
     assert jobs["labgrid"]["scrape_timeout"] == "20s"
+    assert jobs["hermes-fleet"]["static_configs"][0]["targets"] == ["127.0.0.1:9104"]
+    assert jobs["hermes-fleet"]["static_configs"][0]["labels"]["role"] == "fleet-health"
+    assert jobs["hermes-fleet"]["static_configs"][0]["labels"]["node"] == "hermes-nvme"
 
     caddy = files["caddy"].read_text()
     assert "http://bond.orangesync.tech {" in caddy

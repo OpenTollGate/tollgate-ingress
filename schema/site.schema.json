@@ -5,71 +5,159 @@
   "description": "Site-specific inputs for the generic tollgate-ingress tooling. Addresses, WAN port roles, DHCP servers, public hostnames and paid-leg pricing live here, never in the roles.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
   "properties": {
-    "apiVersion": { "type": "string", "pattern": "^tollgate/" },
-    "kind": { "const": "Site" },
+    "apiVersion": {
+      "type": "string",
+      "pattern": "^tollgate/"
+    },
+    "kind": {
+      "const": "Site"
+    },
     "metadata": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "properties": {
-        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-        "labels": { "type": "object", "additionalProperties": { "type": "string" } }
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
       }
     },
-    "spec": { "$ref": "#/$defs/spec" }
+    "spec": {
+      "$ref": "#/$defs/spec"
+    }
   },
   "$defs": {
-    "ip": { "type": "string" },
+    "ip": {
+      "type": "string"
+    },
     "spec": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["nodes"],
+      "required": [
+        "nodes"
+      ],
       "properties": {
-        "domain": { "type": "string" },
-        "extensions": { "type": "object" },
-        "nodes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/node" } },
-        "wan_legs": { "type": "array", "items": { "$ref": "#/$defs/wan_leg" } },
-        "bonds": { "type": "array", "items": { "$ref": "#/$defs/bond" } },
-        "observability": { "$ref": "#/$defs/observability" },
-        "ingress": { "$ref": "#/$defs/ingress" }
+        "domain": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "wan_legs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/wan_leg"
+          }
+        },
+        "bonds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bond"
+          }
+        },
+        "observability": {
+          "$ref": "#/$defs/observability"
+        },
+        "ingress": {
+          "$ref": "#/$defs/ingress"
+        }
       }
     },
     "node": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "roles"],
+      "required": [
+        "name",
+        "roles"
+      ],
       "properties": {
-        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-        "roles": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
         "addresses": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "lan": { "$ref": "#/$defs/ip" },
-            "fips": { "$ref": "#/$defs/ip" },
-            "public": { "$ref": "#/$defs/ip" },
-            "ssh_port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+            "lan": {
+              "$ref": "#/$defs/ip"
+            },
+            "fips": {
+              "$ref": "#/$defs/ip"
+            },
+            "public": {
+              "$ref": "#/$defs/ip"
+            },
+            "ssh_port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
           }
         },
         "dhcp": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["range"],
+          "required": [
+            "range"
+          ],
           "properties": {
-            "interface": { "type": "string" },
-            "range": { "type": "string", "pattern": "^[0-9]+-[0-9]+$" },
+            "interface": {
+              "type": "string"
+            },
+            "range": {
+              "type": "string",
+              "pattern": "^[0-9]+-[0-9]+$"
+            },
             "reservations": {
               "type": "array",
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["name", "ip"],
+                "required": [
+                  "name",
+                  "ip"
+                ],
                 "properties": {
-                  "name": { "type": "string" },
-                  "mac": { "type": "string" },
-                  "ip": { "$ref": "#/$defs/ip" }
+                  "name": {
+                    "type": "string"
+                  },
+                  "mac": {
+                    "type": "string"
+                  },
+                  "ip": {
+                    "$ref": "#/$defs/ip"
+                  }
                 }
               }
             }
@@ -79,141 +167,359 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "user": { "type": "string" },
-            "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-            "key": { "type": "string" }
+            "user": {
+              "type": "string"
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "key": {
+              "type": "string"
+            }
           }
         },
-        "labels": { "type": "object", "additionalProperties": { "type": "string" } },
-        "extensions": { "type": "object" }
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "extensions": {
+          "type": "object"
+        }
       }
     },
     "wan_leg": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "node", "device", "kind", "upstream"],
+      "required": [
+        "id",
+        "node",
+        "device",
+        "kind",
+        "upstream"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-        "node": { "type": "string" },
-        "device": { "type": "string" },
-        "kind": { "enum": ["wired", "wifi", "cellular", "other"] },
-        "upstream": { "type": "string" },
-        "proto": { "enum": ["dhcp", "static", "pppoe"] },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "node": {
+          "type": "string"
+        },
+        "device": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "wired",
+            "wifi",
+            "cellular",
+            "other"
+          ]
+        },
+        "upstream": {
+          "type": "string"
+        },
+        "proto": {
+          "enum": [
+            "dhcp",
+            "static",
+            "pppoe"
+          ]
+        },
         "routing": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "table": { "type": "integer" },
-            "metric": { "type": "integer" }
+            "table": {
+              "type": "integer"
+            },
+            "metric": {
+              "type": "integer"
+            }
           }
         },
         "mptcp": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "multipath": { "type": "boolean" },
-            "backup": { "type": "boolean" }
+            "multipath": {
+              "type": "boolean"
+            },
+            "backup": {
+              "type": "boolean"
+            }
           }
         },
         "cost": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "model": { "enum": ["free", "flat", "metered"] },
-            "price_msat_per_byte": { "type": "number", "minimum": 0 },
-            "paid": { "type": "boolean" },
-            "currency": { "type": "string" },
-            "budget_msat": { "type": "integer", "minimum": 0 }
+            "model": {
+              "enum": [
+                "free",
+                "flat",
+                "metered"
+              ]
+            },
+            "price_msat_per_byte": {
+              "type": "number",
+              "minimum": 0
+            },
+            "paid": {
+              "type": "boolean"
+            },
+            "currency": {
+              "type": "string"
+            },
+            "budget_msat": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
-        "extensions": { "type": "object" }
+        "extensions": {
+          "type": "object"
+        }
       }
     },
     "bond": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["client", "server"],
+      "required": [
+        "client",
+        "server"
+      ],
       "properties": {
-        "client": { "type": "string" },
-        "server": { "type": "string" },
-        "tunnel": { "type": "string" },
-        "extensions": { "type": "object" }
+        "client": {
+          "type": "string"
+        },
+        "server": {
+          "type": "string"
+        },
+        "tunnel": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object"
+        }
       }
     },
     "observability": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "host": { "type": "string" },
-        "access": { "enum": ["public-http", "public-tls", "fips", "ssh-tunnel", "wireguard"] },
-        "public_hostname": { "type": "string" },
-        "dns_target": { "type": "string" },
-        "dns_ttl": { "type": "integer", "minimum": 1 },
-        "edge_host": { "type": "string" },
-        "edge_upstream": { "type": "string" },
-        "anonymous_viewer": { "type": "boolean" },
-        "public_admin": { "type": "boolean" },
-        "retention": { "type": "string" },
-        "scrape_source": { "$ref": "#/$defs/ip" },
-        "allowed_sources": { "type": "array", "items": { "$ref": "#/$defs/ip" } },
-        "mt6000_exporter_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-        "vps_exporter_tunnel_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-        "node_exporter_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-        "canary_nodes": { "type": "array", "items": { "type": "string" } },
-        "canary_interval_s": { "type": "integer", "minimum": 30 },
-        "alert_manager": { "type": "string" },
-        "alert_user": { "type": "string" },
-        "alert_topic": { "type": "string" },
+        "host": {
+          "type": "string"
+        },
+        "access": {
+          "enum": [
+            "public-http",
+            "public-tls",
+            "fips",
+            "ssh-tunnel",
+            "wireguard"
+          ]
+        },
+        "public_hostname": {
+          "type": "string"
+        },
+        "dns_target": {
+          "type": "string"
+        },
+        "dns_ttl": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "edge_host": {
+          "type": "string"
+        },
+        "edge_upstream": {
+          "type": "string"
+        },
+        "anonymous_viewer": {
+          "type": "boolean"
+        },
+        "public_admin": {
+          "type": "boolean"
+        },
+        "retention": {
+          "type": "string"
+        },
+        "scrape_source": {
+          "$ref": "#/$defs/ip"
+        },
+        "allowed_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ip"
+          }
+        },
+        "mt6000_exporter_port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "vps_exporter_tunnel_port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "node_exporter_port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "canary_nodes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "canary_interval_s": {
+          "type": "integer",
+          "minimum": 30
+        },
+        "alert_manager": {
+          "type": "string"
+        },
+        "alert_user": {
+          "type": "string"
+        },
+        "alert_topic": {
+          "type": "string"
+        },
         "mt6000_tunnel": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "enabled": { "type": "boolean" },
-            "host": { "type": "string" },
-            "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-            "user": { "type": "string" },
-            "key": { "type": "string" },
-            "remote_host": { "type": "string" },
-            "local_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-            "remote_port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+            "enabled": {
+              "type": "boolean"
+            },
+            "host": {
+              "type": "string"
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "user": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            },
+            "remote_host": {
+              "type": "string"
+            },
+            "local_port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "remote_port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
           }
         },
-        "tls_pending_until": { "type": "string" }
+        "tls_pending_until": {
+          "type": "string"
+        },
+        "fleet_exporter_port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
       }
     },
     "ingress": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "control_plane": { "type": "string" },
-        "agent": { "type": "string" },
-        "api_host": { "type": "string" },
-        "api_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-        "exporter_bind": { "type": "string" },
-        "exporter_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-        "version": { "type": "string" },
-        "extensions": { "type": "object" },
-        "services": { "type": "array", "items": { "$ref": "#/$defs/service" } }
+        "control_plane": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string"
+        },
+        "api_host": {
+          "type": "string"
+        },
+        "api_port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "exporter_bind": {
+          "type": "string"
+        },
+        "exporter_port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "version": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/service"
+          }
+        }
       }
     },
     "service": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "type"],
+      "required": [
+        "id",
+        "type"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-        "type": { "enum": ["ingress", "bonding", "egress"] },
-        "priced": { "type": "boolean" },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "type": {
+          "enum": [
+            "ingress",
+            "bonding",
+            "egress"
+          ]
+        },
+        "priced": {
+          "type": "boolean"
+        },
         "quote": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "currency": { "type": "string" },
-            "price_msat_per_byte": { "type": "number", "minimum": 0 },
-            "price_msat": { "type": "integer", "minimum": 0 }
+            "currency": {
+              "type": "string"
+            },
+            "price_msat_per_byte": {
+              "type": "number",
+              "minimum": 0
+            },
+            "price_msat": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
-        "extensions": { "type": "object" }
+        "extensions": {
+          "type": "object"
+        }
       }
     }
   }
