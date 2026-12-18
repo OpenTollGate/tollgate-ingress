@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -32,8 +33,11 @@ REMOTE_SCRIPT = (
     'cat /run/hermes-egress-dns-canary.json 2>/dev/null; '
     'printf "\\n__SEP__\\n"; '
     'cat ~/.hermes/bot/mt6000_omr_auth_canary.json 2>/dev/null; '
+    'printf "\\n__SEP__\\n"; '
+    'cat ~/.hermes/bot/public_edge_canary.json 2>/dev/null; '
     'exit 0'
 )
+LOCAL_NODE_ALIASES = {"hermes-nvme", "hermes", "localhost"}
 
 SEP = "__SEP__"
 
@@ -58,8 +62,17 @@ def ssh_argv(node: str) -> list[str]:
     ]
 
 
+def parse_parts(text: str) -> tuple[dict | None, dict | None, dict | None]:
+    """Split the three JSON documents on the sentinel and parse each."""
+    parts = (text or "").split(SEP)
+    dns = _json_or_none(parts[0]) if len(parts) > 0 else None
+    omr = _json_or_none(parts[1]) if len(parts) > 1 else None
+    edge = _json_or_none(parts[2]) if len(parts) > 2 else None
+    return dns, omr, edge
+
+
 def parse_pair(text: str) -> tuple[dict | None, dict | None]:
-    """Split the two JSON documents on the sentinel and parse each."""
+    """Backcompat two-document splitter (dns, omr)."""
     left, _, right = (text or "").partition(SEP)
     return _json_or_none(left), _json_or_none(right)
 
@@ -75,16 +88,38 @@ def _json_or_none(text: str) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
+def _local_outputs() -> str:
+    """Read the three canary JSONs from this host (for the observability node)."""
+    paths = [
+        "/run/hermes-egress-dns-canary.json",
+        os.path.expanduser("~/.hermes/bot/mt6000_omr_auth_canary.json"),
+        os.path.expanduser("~/.hermes/bot/public_edge_canary.json"),
+    ]
+    chunks = []
+    for p in paths:
+        try:
+            chunks.append(Path(p).read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            chunks.append("")
+    return f"\n{SEP}\n".join(chunks)
+
+
 def collect(nodes: list[str], timeout: int = DEFAULT_TIMEOUT) -> list[dict]:
     states = []
+    local_names = set(LOCAL_NODE_ALIASES) | {socket.gethostname()}
     for node in nodes:
         node = node.strip()
         if not node:
             continue
-        r = _run(ssh_argv(node), timeout=timeout)
-        out = r.stdout or ""
-        dns, omr = parse_pair(out)
-        # A missing OMR JSON makes the last remote `cat` non-zero; the explicit
+        if node in local_names:
+            out = _local_outputs()
+            err = ""
+        else:
+            r = _run(ssh_argv(node), timeout=timeout)
+            out = r.stdout or ""
+            err = (r.stderr or r.stdout or "").strip()[:300]
+        dns, omr, edge = parse_parts(out)
+        # A missing JSON makes the last remote `cat` non-zero; the explicit
         # `exit 0` plus "stdout means reachable" keeps a reachable DNS-only node
         # from being reported as unreachable.
         reachable = bool(out.strip())
@@ -93,7 +128,8 @@ def collect(nodes: list[str], timeout: int = DEFAULT_TIMEOUT) -> list[dict]:
             "reachable": reachable,
             "dns": dns,
             "omr": omr,
-            "error": "" if reachable else (r.stderr or r.stdout or "").strip()[:300],
+            "public_edge": edge,
+            "error": "" if reachable else err,
         })
     return states
 
@@ -138,6 +174,56 @@ def render_metrics(states: list[dict], now: float | None = None) -> str:
             node = _label(state["node"])
             lines.append(f'hermes_omr_auth_canary_ok{{canary_node="{node}"}} {_ok(state["omr"])}')
 
+    lines += [
+        "# HELP hermes_public_edge_canary_ok 1 when a public-edge probe target passed",
+        "# TYPE hermes_public_edge_canary_ok gauge",
+    ]
+    for state in states:
+        edge = state.get("public_edge")
+        if not isinstance(edge, dict):
+            continue
+        node = _label(state["node"])
+        targets = edge.get("targets") or {}
+        for name, res in sorted(targets.items()):
+            if not isinstance(res, dict):
+                continue
+            lines.append(
+                f'hermes_public_edge_canary_ok{{canary_node="{node}",target="{_label(name)}"}} '
+                f'{1 if res.get("ok") else 0}'
+            )
+    lines += [
+        "# HELP hermes_public_edge_canary_preferred_ok 1 when any public/fallback target passed",
+        "# TYPE hermes_public_edge_canary_preferred_ok gauge",
+    ]
+    for state in states:
+        edge = state.get("public_edge")
+        if not isinstance(edge, dict):
+            continue
+        node = _label(state["node"])
+        lines.append(
+            f'hermes_public_edge_canary_preferred_ok{{canary_node="{node}"}} '
+            f'{1 if edge.get("ok") is True else 0}'
+        )
+    lines += [
+        "# HELP hermes_public_edge_canary_hop_ok 1 when a probe hop succeeded",
+        "# TYPE hermes_public_edge_canary_hop_ok gauge",
+    ]
+    for state in states:
+        edge = state.get("public_edge")
+        if not isinstance(edge, dict):
+            continue
+        node = _label(state["node"])
+        for name, res in sorted((edge.get("targets") or {}).items()):
+            if not isinstance(res, dict):
+                continue
+            for hop in ("dns", "tcp", "tls", "http"):
+                val = res.get(f"{hop}_ok")
+                if val is None:
+                    continue
+                lines.append(
+                    f'hermes_public_edge_canary_hop_ok{{canary_node="{node}",target="{_label(name)}",hop="{hop}"}} '
+                    f'{1 if val else 0}'
+                )
     return "\n".join(lines) + "\n"
 
 

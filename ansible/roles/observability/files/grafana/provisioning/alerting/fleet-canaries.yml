@@ -524,3 +524,97 @@ groups:
         labels:
           severity: critical
           component: hermes-fleet-placement
+
+      - uid: hermes-public-edge-direct-failing
+        title: Public dashboard direct edge failing on one or more origins
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: victoriametrics
+            model:
+              editorMode: code
+              expr: min(hermes_public_edge_canary_ok{target="direct"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [1]
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: C
+              type: threshold
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          summary: Direct public edge to bond.orangesync.tech is failing on a canary origin; check fallback route state.
+        labels:
+          severity: warning
+          component: public-edge-canary
+
+      - uid: hermes-public-edge-no-path
+        title: Public dashboard has no working path on one or more origins
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: victoriametrics
+            model:
+              editorMode: code
+              expr: min(hermes_public_edge_canary_preferred_ok)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [1]
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params: [A]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: C
+              type: threshold
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          summary: No direct or fallback public dashboard path works on a canary origin.
+        labels:
+          severity: critical
+          component: public-edge-canary
