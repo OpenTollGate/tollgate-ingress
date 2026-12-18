@@ -179,3 +179,18 @@ def test_fleet_health_alert_rules_are_provisioned():
         expr = rule["data"][0]["model"]["expr"]
         assert "hermes_" in expr
         assert 'job="hermes-fleet"' in expr
+
+
+def test_public_edge_canary_alert_and_dashboard_wired():
+    data = yaml.safe_load(ALERTS.read_text())
+    rules = {r["uid"]: r for g in data["groups"] for r in g["rules"]}
+    assert "hermes-public-edge-direct-failing" in rules
+    assert "hermes-public-edge-no-path" in rules
+    assert 'target="direct"' in rules["hermes-public-edge-direct-failing"]["data"][0]["model"]["expr"]
+    assert "hermes_public_edge_canary_preferred_ok" in rules["hermes-public-edge-no-path"]["data"][0]["model"]["expr"]
+    dash = json.loads((ROOT / "dashboards/fleet-canaries.json").read_text())
+    titles = {p.get("title") for p in dash["panels"]}
+    for needle in ("Public edge direct", "Public edge working path", "Per-node public edge canary", "Public edge history"):
+        assert needle in titles, needle
+    role_copy = ROLE / "files/grafana/provisioning/dashboards/json/fleet-canaries.json"
+    assert role_copy.read_text() == (ROOT / "dashboards/fleet-canaries.json").read_text()

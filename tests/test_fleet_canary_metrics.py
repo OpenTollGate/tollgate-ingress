@@ -79,3 +79,46 @@ def test_collect_treats_empty_output_as_unreachable(monkeypatch):
     states = fcm.collect(["x240"])
     assert states[0]["reachable"] is False
     assert "Connection timed out" in states[0]["error"]
+
+
+def test_parse_parts_three_documents():
+    dns, omr, edge = fcm.parse_parts(
+        '{"ok": true}\n__SEP__\n{"ok": false}\n__SEP__\n{"ok": true, "preferred_target": "fallback"}\n'
+    )
+    assert dns == {"ok": True}
+    assert omr == {"ok": False}
+    assert edge == {"ok": True, "preferred_target": "fallback"}
+
+
+def test_render_public_edge_metrics():
+    states = [{
+        "node": "x280", "reachable": True, "dns": None, "omr": None,
+        "public_edge": {
+            "ok": True, "preferred_target": "fallback",
+            "targets": {
+                "direct": {"ok": False, "dns_ok": True, "tcp_ok": True, "tls_ok": False, "http_ok": False},
+                "fallback": {"ok": True, "dns_ok": True, "tcp_ok": True, "tls_ok": True, "http_ok": True},
+            },
+        },
+    }]
+    text = fcm.render_metrics(states, now=1)
+    assert 'hermes_public_edge_canary_ok{canary_node="x280",target="direct"} 0' in text
+    assert 'hermes_public_edge_canary_ok{canary_node="x280",target="fallback"} 1' in text
+    assert 'hermes_public_edge_canary_preferred_ok{canary_node="x280"} 1' in text
+    assert 'hermes_public_edge_canary_hop_ok{canary_node="x280",target="direct",hop="tls"} 0' in text
+
+
+def test_missing_public_edge_omits_metrics():
+    text = fcm.render_metrics(
+        [{"node": "x240", "reachable": True, "dns": None, "omr": None, "public_edge": None}], now=1
+    )
+    assert 'hermes_public_edge_canary_ok{' not in text
+    assert 'hermes_public_edge_canary_preferred_ok{' not in text
+
+
+def test_collect_local_reads_local_files(monkeypatch):
+    monkeypatch.setattr(fcm, "_local_outputs", lambda: '{"ok":true}\n__SEP__\n\n__SEP__\n{"ok":false,"targets":{}}')
+    states = fcm.collect(["hermes-nvme"])
+    assert states[0]["reachable"] is True
+    assert states[0]["dns"] == {"ok": True}
+    assert states[0]["public_edge"] == {"ok": False, "targets": {}}
