@@ -256,6 +256,7 @@ def validate_site(data: dict[str, Any]) -> None:
                 "public_hostname",
                 "dns_target",
                 "dns_ttl",
+                "dns_proxied",
                 "edge_host",
                 "edge_upstream",
                 "anonymous_viewer",
@@ -296,7 +297,7 @@ def validate_site(data: dict[str, Any]) -> None:
                 raise SiteError(
                     "spec.observability.public_hostname must be a DNS name for public access"
                 )
-        for key in ("anonymous_viewer", "public_admin"):
+        for key in ("anonymous_viewer", "public_admin", "dns_proxied"):
             if key in obs and not isinstance(obs[key], bool):
                 raise SiteError(f"spec.observability.{key} must be a boolean")
         if "dns_target" in obs:

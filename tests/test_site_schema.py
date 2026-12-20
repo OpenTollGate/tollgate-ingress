@@ -233,7 +233,7 @@ def test_site_dns_dry_run_does_not_need_a_token(monkeypatch, capsys):
     out = json.loads(capsys.readouterr().out)
     assert out["hostname"] == "bond.orangesync.tech"
     assert out["value"] == "23.182.128.219"
-    assert out["proxied"] is False
+    assert out["proxied"] is True
     assert out["dry_run"] is True
 
 
@@ -251,3 +251,35 @@ def test_hermes_canary_nodes_cover_all_fleet_nodes():
     names = {n["name"] for n in site["spec"]["nodes"]}
     assert "dq05" in canary
     assert canary >= {"x280", "x240", "cobrador", "t440", "testserver2", "hermes-nvme", "dq05"}
+
+
+def test_site_dns_proxied_must_be_bool():
+    site = load_site(HERMES)
+    site["spec"]["observability"]["dns_proxied"] = "yes"
+    with pytest.raises(SiteError, match="dns_proxied"):
+        validate_site(site)
+
+
+def test_site_dns_apply_passes_proxied_to_provider(monkeypatch, capsys, tmp_path):
+    candidate = load_site(HERMES)
+    candidate["spec"]["observability"]["dns_proxied"] = True
+    calls = {}
+
+    class FakeCF:
+        def __init__(self, token, zone, zone_id=None):
+            calls["zone"] = zone
+
+        def ensure_record(self, record, *, proxied=False):
+            calls["record"] = record
+            calls["proxied"] = proxied
+
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "test-token")
+    monkeypatch.setattr("tollgate_ingress.cli.CloudflareDns", FakeCF)
+    p = tmp_path / "site.yaml"
+    p.write_text(yaml.safe_dump(candidate))
+    rc = main(["site-dns", "--site", str(p)])
+    assert rc == 0, capsys.readouterr().err
+    assert calls["proxied"] is True
+    out = json.loads(capsys.readouterr().out)
+    assert out["proxied"] is True
+    assert out["applied"] is True

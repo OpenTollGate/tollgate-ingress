@@ -157,3 +157,27 @@ def test_desec_list_and_write() -> None:
         "ingress.example", "home.ingress.example", DnsRecordType.A
     )
     assert any(call[0] == "DELETE" for call in http.calls)
+
+
+def test_cloudflare_ensure_record_proxied_flag() -> None:
+    records = []
+    http = FakeHttp(cloudflare_handler(records))
+    dns = CloudflareDns("token", "ingress.example", http=http, zone_id="zone1")
+    rec = DnsRecord(
+        zone="ingress.example",
+        name="bond.ingress.example",
+        type=DnsRecordType.A,
+        value="203.0.113.10",
+        ttl=60,
+    )
+    dns.ensure_record(rec, proxied=True)
+    post = [call for call in http.calls if call[0] == "POST"][-1]
+    payload = json.loads(post[3].decode())
+    assert payload["proxied"] is True
+    assert payload["name"] == "bond.ingress.example"
+
+    http.calls.clear()
+    dns.ensure_record(rec)
+    post = [call for call in http.calls if call[0] == "POST"][-1]
+    payload = json.loads(post[3].decode())
+    assert payload["proxied"] is False
