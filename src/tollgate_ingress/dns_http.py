@@ -150,16 +150,18 @@ class CloudflareDns(DnsProvider):
             )
         return _mark_owned(records)
 
-    def ensure_record(self, record: DnsRecord) -> DnsRecord:
+    def ensure_record(self, record: DnsRecord, *, proxied: bool = False) -> DnsRecord:
         zone_id = self._resolve_zone()
         payload = {
             "type": record.type.value,
             "name": record.name,
             "content": record.value,
             "ttl": record.ttl,
-            # Public dashboards are served by Caddy with its own certificate;
-            # an orange-cloud proxy would hide the origin and change TLS.
-            "proxied": False,
+            # Default DNS-only: public dashboards are served by Caddy with its
+            # own certificate. Sites that opt in via observability.dns_proxied
+            # use the Cloudflare orange cloud (e.g. when the origin is not
+            # reachable from some client networks).
+            "proxied": bool(proxied),
         }
         existing = self._find(record.name, record.type)
         if existing:

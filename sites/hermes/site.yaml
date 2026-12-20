@@ -134,6 +134,9 @@ spec:
     access: public-tls
     public_hostname: bond.orangesync.tech
     dns_target: 23.182.128.219
+    # Cloudflare orange-cloud proxy: home/OMR egress cannot reach the HashIT
+    # 23.182.128.0/24 origin directly; Cloudflare reaches the origin Caddy.
+    dns_proxied: true
     edge_host: hermes-nvme
     edge_upstream: 127.0.0.1:3000
     anonymous_viewer: true

@@ -334,6 +334,9 @@
           "type": "integer",
           "minimum": 1
         },
+        "dns_proxied": {
+          "type": "boolean"
+        },
         "edge_host": {
           "type": "string"
         },

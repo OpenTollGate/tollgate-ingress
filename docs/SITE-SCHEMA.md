@@ -133,3 +133,13 @@ make test     # includes the schema, renderer and role contract suites
 The cross-repository contract lives in
 `physical-router-test-automation/tests/unit/test_tollgate_ingress_site_contract.py`
 and runs in CI with this repository checked out as a sibling.
+
+
+## Observability DNS proxy
+
+`spec.observability.dns_proxied` (boolean, default `false`) controls the
+Cloudflare record created by `site-dns` / `make dns-apply` (and sysupdates by
+`CloudflareDns.ensure_record(..., proxied=...)`). Set it to `true` when the
+origin cannot be reached directly from some client networks and the site
+should use the Cloudflare orange-cloud proxy; the origin Caddy still serves its
+own TLS certificate to Cloudflare.

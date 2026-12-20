@@ -866,6 +866,7 @@ def _site_dns(site: dict, args) -> int:
         return 2
 
     zone = site["spec"].get("domain") or hostname.split(".", 1)[1]
+    proxied = bool(obs.get("dns_proxied", False))
     record = DnsRecord(
         zone=zone,
         name=hostname,
@@ -878,7 +879,7 @@ def _site_dns(site: dict, args) -> int:
         "type": "A",
         "value": target,
         "ttl": record.ttl,
-        "proxied": False,
+        "proxied": proxied,
         "zone": zone,
     }
     if args.dry_run:
@@ -895,7 +896,9 @@ def _site_dns(site: dict, args) -> int:
         )
         return 2
     try:
-        CloudflareDns(token, zone, zone_id=zone_id or None).ensure_record(record)
+        CloudflareDns(token, zone, zone_id=zone_id or None).ensure_record(
+            record, proxied=proxied
+        )
     except Exception as exc:  # noqa: BLE001 - surface the provider error
         print(f"site error: Cloudflare upsert failed: {exc}", file=sys.stderr)
         return 2
