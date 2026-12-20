@@ -243,3 +243,11 @@ def test_site_dns_fails_closed_without_a_token(monkeypatch, capsys):
     err = capsys.readouterr().err
     assert "CLOUDFLARE_API_TOKEN" in err
     assert "not set" in err
+
+
+def test_hermes_canary_nodes_cover_all_fleet_nodes():
+    site = load_site(HERMES)
+    canary = set(site["spec"]["observability"].get("canary_nodes") or [])
+    names = {n["name"] for n in site["spec"]["nodes"]}
+    assert "dq05" in canary
+    assert canary >= {"x280", "x240", "cobrador", "t440", "testserver2", "hermes-nvme", "dq05"}

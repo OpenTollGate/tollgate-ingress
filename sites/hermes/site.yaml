@@ -161,6 +161,7 @@ spec:
       - t440
       - testserver2
       - hermes-nvme
+      - dq05
     canary_interval_s: 120
     # Grafana alert webhook -> the manager's operator_alert.py -> the
     # operator-alerts Nostr/Buzz channel.
