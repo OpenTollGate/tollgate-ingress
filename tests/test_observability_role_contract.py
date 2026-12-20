@@ -92,7 +92,8 @@ def test_topology_canvas_is_live_and_binds_every_element():
     assert steps[0]["color"] == "dark-gray"
     # transforms turn the instant vector into one column per element
     tids = [t["id"] for t in panel["transformations"]]
-    assert "labelsToFields" in tids and "groupingToMatrix" in tids
+    assert "labelsToFields" in tids and "merge" in tids and "groupingToMatrix" in tids
+    assert tids.index("labelsToFields") < tids.index("merge") < tids.index("groupingToMatrix")
     # The canvas sits at the top (a topology row precedes it)
     assert any(r["type"] == "row" and r["title"] == "Network topology" for r in data["panels"])
 
