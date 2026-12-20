@@ -208,6 +208,9 @@ def build_canvas_panel(y: int) -> dict:
         ],
         "transformations": [
             {"id": "labelsToFields", "options": {"mode": "columns", "keepLabels": ["el"]}},
+            # labelsToFields keeps one frame per Prometheus series; merge them
+            # into a single frame so groupingToMatrix can pivot.
+            {"id": "merge", "options": {}},
             {
                 "id": "groupingToMatrix",
                 "options": {
@@ -229,10 +232,11 @@ def by_element_pair(by_name: dict, src_name: str, dst_name: str) -> tuple[dict, 
 def apply(path: Path) -> None:
     data = json.loads(path.read_text())
     panels = data["panels"]
-    # Idempotent: remove any previous topology row/panel.
+    had_topology = any(p.get("id") in (ROW_ID, PANEL_ID) for p in panels)
     panels = [p for p in panels if p.get("id") not in (ROW_ID, PANEL_ID)]
-    for p in panels:
-        p["gridPos"]["y"] += 27
+    if not had_topology:
+        for p in panels:
+            p["gridPos"]["y"] += 27
     row = {
         "id": ROW_ID,
         "type": "row",
