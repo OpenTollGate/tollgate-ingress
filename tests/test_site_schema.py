@@ -84,7 +84,8 @@ def test_render_hermes_writes_the_expected_files(tmp_path):
     jobs = {job["job_name"]: job for job in scrape["scrape_configs"]}
     assert set(jobs) == {"mt6000", "vps", "node", "ingress", "labgrid", "hermes-fleet", "hermes-topology"}
     target = jobs["mt6000"]["static_configs"][0]["targets"][0]
-    assert target == "127.0.0.1:19101"
+    assert target == "[fd97:77d4:cd27:a6ae:1b29:e92e:fd96:dee8]:9101"
+    assert jobs["mt6000"]["static_configs"][0]["labels"]["node"] == "cobrador"
     assert jobs["vps"]["static_configs"][0]["targets"] == ["127.0.0.1:19100"]
     assert jobs["node"]["static_configs"][0]["targets"] == ["127.0.0.1:9190"]
     assert jobs["ingress"]["static_configs"][0]["targets"] == ["127.0.0.1:9102"]
@@ -128,7 +129,7 @@ def test_render_hermes_writes_the_expected_files(tmp_path):
     assert group_vars["obs_vps_user"] == "hermes-deploy"
     assert group_vars["obs_grafana_root_url"] == "https://bond.orangesync.tech"
     assert group_vars["obs_anonymous_viewer"] is True
-    assert group_vars["obs_mt6000_tunnel_enabled"] is True
+    assert group_vars["obs_mt6000_tunnel_enabled"] is False
     assert group_vars["obs_mt6000_tunnel_port"] == 2222
     assert group_vars["obs_mt6000_tunnel_local_port"] == 19101
     assert group_vars["obs_allowed_sources"] == [

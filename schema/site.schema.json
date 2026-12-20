@@ -438,6 +438,18 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 65535
+        },
+        "topology_exporter_target": {
+          "type": "string"
+        },
+        "topology_node": {
+          "type": "string"
+        },
+        "mt6000_exporter_target": {
+          "type": "string"
+        },
+        "mt6000_exporter_node": {
+          "type": "string"
         }
       }
     },

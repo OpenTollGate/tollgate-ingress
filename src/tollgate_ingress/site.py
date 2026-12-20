@@ -265,6 +265,8 @@ def validate_site(data: dict[str, Any]) -> None:
                 "scrape_source",
                 "allowed_sources",
                 "mt6000_exporter_port",
+                "mt6000_exporter_target",
+                "mt6000_exporter_node",
                 "vps_exporter_tunnel_port",
                 "node_exporter_port",
                 "fleet_exporter_port",
@@ -319,6 +321,9 @@ def validate_site(data: dict[str, Any]) -> None:
             target = obs["topology_exporter_target"]
             if not isinstance(target, str) or not target.strip():
                 raise SiteError("spec.observability.topology_exporter_target must be a host:port string")
+        for key in ("mt6000_exporter_target", "mt6000_exporter_node"):
+            if key in obs and (not isinstance(obs[key], str) or not obs[key].strip()):
+                raise SiteError(f"spec.observability.{key} must be a non-empty string")
         if "fleet_exporter_port" in obs:
             port = obs["fleet_exporter_port"]
             if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
@@ -623,7 +628,10 @@ def _render_scrape(
         ].get("lan")
         port = obs.get("mt6000_exporter_port", 9101)
         tunnel = obs.get("mt6000_tunnel", {})
-        if tunnel.get("enabled"):
+        if obs.get("mt6000_exporter_target"):
+            exporter_target = obs["mt6000_exporter_target"]
+            exporter_node = obs.get("mt6000_exporter_node", exporter_node)
+        elif tunnel.get("enabled"):
             # The exporter node is behind NAT; reach it over the reverse tunnel
             # rather than depending on an ad-hoc FIPS peer path.
             exporter_target = (

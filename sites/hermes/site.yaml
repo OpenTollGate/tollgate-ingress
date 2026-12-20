@@ -146,6 +146,9 @@ spec:
     allowed_sources:
       - "fd79:f451:67b1:8084:2b2a:5b1e:9110:26d0"
     mt6000_exporter_port: 9101
+    # The MT6000 exporter moved from x280 to cobrador (FIPS :9101).
+    mt6000_exporter_target: "[fd97:77d4:cd27:a6ae:1b29:e92e:fd96:dee8]:9101"
+    mt6000_exporter_node: cobrador
     vps_exporter_tunnel_port: 19100
     node_exporter_port: 9190
     # Fleet-health exporter (role 98-fleet-placement) bound to loopback on the
@@ -179,12 +182,14 @@ spec:
     # existing x280 -> hermes-nvme reverse SSH tunnel (127.0.0.1:2222) instead
     # of depending on an ad-hoc FIPS peer path.
     mt6000_tunnel:
-      enabled: true
+      # Retired: the exporter now runs on cobrador and is reached directly
+      # over FIPS (mt6000_exporter_target). Kept disabled so the legacy unit
+      # is stopped by the observability role.
+      enabled: false
       host: 127.0.0.1
       port: 2222
       user: c08r4d0r
       key: /home/debian/.ssh/id_fleet
-      # The exporter binds only to x280's FIPS address.
       remote_host: "fd36:3c0f:d6f:8029:ea50:958b:672e:bb0"
       local_port: 19101
       remote_port: 9101
