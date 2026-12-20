@@ -17,7 +17,7 @@ def test_dashboard_is_valid_and_provisionable():
     data = json.loads(DASHBOARD.read_text())
     assert data["uid"] == "mt6000-bond"
     assert data["title"] == "MT6000 Multi-WAN Bond"
-    assert len(data["panels"]) == 30
+    assert len(data["panels"]) == 32
     titles = {panel["title"] for panel in data["panels"]}
     for needle in (
         "Links down",
@@ -58,6 +58,43 @@ def test_dashboard_is_valid_and_provisionable():
     ]
     assert all('instance="127.0.0.1:19101"' not in expr for expr in exprs)
     assert any('job="mt6000"' in expr for expr in exprs)
+
+
+def test_topology_canvas_is_live_and_binds_every_element():
+    data = json.loads(DASHBOARD.read_text())
+    canvas = [p for p in data["panels"] if p["id"] == 76]
+    assert canvas, "Network topology canvas panel missing"
+    panel = canvas[0]
+    assert panel["type"] == "canvas"
+    assert "Network topology" in panel["title"]
+    elements = panel["options"]["root"]["elements"]
+    names = {e["name"] for e in elements}
+    for needed in (
+        "mt6000", "enterssid", "stargate", "nr7101", "bond-server",
+        "hermes-lan", "tollgate-9bd4", "tollgate-we84", "x280-lan98",
+        "x280-lan63",
+    ):
+        assert needed in names, needed
+    # Every element's background colour comes from a live field; every
+    # connection's colour too. Inactive (0) -> dark-gray, active (1) -> green.
+    for e in elements:
+        assert e["background"]["color"].get("field"), e["name"]
+    fields = {e["background"]["color"]["field"] for e in elements}
+    for e in elements:
+        for c in e.get("connections", []):
+            assert c["color"].get("field"), (e["name"], c.get("targetName"))
+            fields.add(c["color"]["field"])
+    expr = panel["targets"][0]["expr"]
+    assert "hermes_topology_node_up" in expr
+    assert "hermes_topology_edge_up" in expr
+    steps = panel["fieldConfig"]["defaults"]["thresholds"]["steps"]
+    assert steps[1]["value"] == 1 and steps[1]["color"] == "green"
+    assert steps[0]["color"] == "dark-gray"
+    # transforms turn the instant vector into one column per element
+    tids = [t["id"] for t in panel["transformations"]]
+    assert "labelsToFields" in tids and "groupingToMatrix" in tids
+    # The canvas sits at the top (a topology row precedes it)
+    assert any(r["type"] == "row" and r["title"] == "Network topology" for r in data["panels"])
 
 
 def test_role_dashboard_matches_the_canonical_copy():

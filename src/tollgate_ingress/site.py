@@ -270,6 +270,8 @@ def validate_site(data: dict[str, Any]) -> None:
                 "fleet_exporter_port",
                 "labgrid_exporter_tunnel_port",
                 "labgrid_node",
+                "topology_exporter_target",
+                "topology_node",
                 "canary_nodes",
                 "canary_interval_s",
                 "alert_manager",
@@ -313,6 +315,10 @@ def validate_site(data: dict[str, Any]) -> None:
                 _ip(source, "spec.observability.allowed_sources")
         if "scrape_source" in obs:
             _ip(obs["scrape_source"], "spec.observability.scrape_source")
+        if "topology_exporter_target" in obs:
+            target = obs["topology_exporter_target"]
+            if not isinstance(target, str) or not target.strip():
+                raise SiteError("spec.observability.topology_exporter_target must be a host:port string")
         if "fleet_exporter_port" in obs:
             port = obs["fleet_exporter_port"]
             if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
@@ -722,6 +728,24 @@ def _render_scrape(
             ],
         }
     )
+    if obs.get("topology_exporter_target"):
+        scrape_configs.append(
+            {
+                "job_name": "hermes-topology",
+                "metrics_path": "/metrics",
+                "scrape_timeout": "20s",
+                "static_configs": [
+                    {
+                        "targets": [obs["topology_exporter_target"]],
+                        "labels": {
+                            **labels,
+                            "node": obs.get("topology_node", "cobrador"),
+                            "role": "network-topology",
+                        },
+                    }
+                ],
+            }
+        )
     if "fleet_exporter_port" in obs:
         scrape_configs.append(
             {
