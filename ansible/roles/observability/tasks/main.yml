@@ -101,6 +101,15 @@
     mode: "0644"
     directory_mode: "0755"
 
+- name: Install the SOLIX C1000 ContextVM control UI
+  ansible.builtin.copy:
+    src: solix-ui/
+    dest: "{{ obs_stack_dir }}/solix-ui/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+
 - name: Install the Grafana alert rules
   ansible.builtin.copy:
     src: grafana/provisioning/alerting/fleet-canaries.yml

@@ -274,6 +274,9 @@ def validate_site(data: dict[str, Any]) -> None:
                 "labgrid_node",
                 "topology_exporter_target",
                 "topology_node",
+                "solix_exporter_target",
+                "solix_node",
+                "solix_ui_root",
                 "canary_nodes",
                 "canary_interval_s",
                 "alert_manager",
@@ -321,6 +324,11 @@ def validate_site(data: dict[str, Any]) -> None:
             target = obs["topology_exporter_target"]
             if not isinstance(target, str) or not target.strip():
                 raise SiteError("spec.observability.topology_exporter_target must be a host:port string")
+        for key in ("solix_exporter_target", "solix_node", "solix_ui_root"):
+            if key in obs and (not isinstance(obs[key], str) or not obs[key].strip()):
+                raise SiteError(f"spec.observability.{key} must be a non-empty string")
+        if "solix_ui_root" in obs and not str(obs["solix_ui_root"]).startswith("/"):
+            raise SiteError("spec.observability.solix_ui_root must be an absolute path")
         for key in ("mt6000_exporter_target", "mt6000_exporter_node"):
             if key in obs and (not isinstance(obs[key], str) or not obs[key].strip()):
                 raise SiteError(f"spec.observability.{key} must be a non-empty string")
@@ -754,6 +762,24 @@ def _render_scrape(
                 ],
             }
         )
+    if obs.get("solix_exporter_target"):
+        scrape_configs.append(
+            {
+                "job_name": "hermes-solix",
+                "metrics_path": "/metrics",
+                "scrape_timeout": "20s",
+                "static_configs": [
+                    {
+                        "targets": [obs["solix_exporter_target"]],
+                        "labels": {
+                            **labels,
+                            "node": obs.get("solix_node", "x280"),
+                            "role": "solix-c1000",
+                        },
+                    }
+                ],
+            }
+        )
     if "fleet_exporter_port" in obs:
         scrape_configs.append(
             {
@@ -868,6 +894,7 @@ def _render_caddy(*, byname: dict[str, dict[str, Any]], obs: dict[str, Any]) -> 
         "/api/login /api/admin /api/admin/* /api/signup "
         "/api/user/password /api/user/using/*"
     )
+    solix_ui_root = obs.get("solix_ui_root", "")
 
     def _site(address: str, hsts: bool) -> list[str]:
         header = [
@@ -881,9 +908,19 @@ def _render_caddy(*, byname: dict[str, dict[str, Any]], obs: dict[str, Any]) -> 
                 '\t\tStrict-Transport-Security '
                 '"max-age=31536000; includeSubDomains"',
             )
+        solix_route = []
+        if solix_ui_root:
+            solix_route = [
+                "\t# Anker SOLIX C1000 ContextVM control UI (static; no secrets).",
+                "\thandle_path /solix/* {",
+                f"\t\troot * {solix_ui_root}",
+                "\t\tfile_server",
+                "\t}",
+            ]
         return [
             f"{address} {{",
             "\tencode gzip",
+            *solix_route,
             f"\t@blocked path {blocked}",
             "\thandle @blocked {",
             "\t\trespond 404",

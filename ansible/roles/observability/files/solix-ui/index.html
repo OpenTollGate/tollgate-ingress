@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Anker SOLIX C1000 — ContextVM control</title>
+  <style>
+    :root { color-scheme: dark; --bg:#111417; --card:#1a1f24; --line:#2b333b; --text:#e6edf3; --muted:#8b949e; --ok:#2ea043; --bad:#da3633; --warn:#d29922; --accent:#388bfd; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+    header { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; border-bottom:1px solid var(--line); flex-wrap:wrap; gap:8px; }
+    header h1 { font-size:17px; margin:0; font-weight:600; }
+    header a { color:var(--accent); text-decoration:none; font-size:13px; }
+    main { max-width:1080px; margin:0 auto; padding:18px 20px 60px; display:grid; gap:16px; }
+    section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+    h2 { font-size:14px; margin:0 0 12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    input[type=text] { background:#0d1117; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px 10px; min-width:340px; flex:1; }
+    button { background:#21262d; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 12px; cursor:pointer; font-size:13px; }
+    button:hover:not(:disabled) { border-color:var(--accent); }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    button.primary { background:#1f6feb; border-color:#1f6feb; }
+    button.danger { border-color:#5a1d1d; }
+    button.ok { border-color:#1f6f2c; }
+    .muted { color:var(--muted); font-size:12.5px; }
+    .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; word-break:break-all; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+    .tile { background:#0d1117; border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+    .tile .k { color:var(--muted); font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; }
+    .tile .v { font-size:20px; font-weight:600; margin-top:3px; }
+    .on { color:var(--ok); } .off { color:var(--bad); } .unknown { color:var(--muted); }
+    .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; }
+    .ctl { background:#0d1117; border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+    .ctl h3 { font-size:12px; margin:0 0 8px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+    .ctl .buttons { display:flex; gap:6px; flex-wrap:wrap; }
+    #log { background:#0d1117; border:1px solid var(--line); border-radius:8px; padding:10px; max-height:300px; overflow:auto; white-space:pre-wrap; }
+    #log .err { color:#ff7b72; } #log .ok { color:#7ee787; }
+    #login-state { font-size:13px; }
+    .badge { display:inline-block; padding:2px 7px; border-radius:20px; font-size:11.5px; border:1px solid var(--line); }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Anker SOLIX C1000 — ContextVM control</h1>
+    <a href="https://bond.orangesync.tech/d/solix-c1000" target="_blank" rel="noopener">Grafana telemetry dashboard ↗</a>
+  </header>
+  <main>
+    <section id="login-box">
+      <h2>1. Sign in with Nostr (identity used for the OpenBao allowlist)</h2>
+      <div class="row">
+        <button id="btn-nip07" class="primary">Connect with NIP-07 extension</button>
+        <span class="muted">or</span>
+        <input id="bunker-url" type="text" placeholder="bunker://<remote-signer-pubkey>?relay=wss://..." autocomplete="off" spellcheck="false" />
+        <button id="btn-bunker" class="primary">Connect with NIP-46 bunker</button>
+      </div>
+      <p class="muted" style="margin:10px 0 0">NIP-46 bunker login needs a signer that supports NIP-44 decryption (standard for bunkers); NIP-07 login needs an extension exposing <span class="mono">window.nostr.nip44.decrypt</span>.</p>
+      <p id="login-state" class="muted" style="margin:10px 0 0"></p>
+    </section>
+
+    <section id="state-box" class="hidden">
+      <h2>2. Live telemetry (via ContextVM <span class="mono">solix_status</span>)</h2>
+      <div class="grid" id="tiles"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="btn-refresh">Refresh state</button>
+        <span id="state-age" class="muted"></span>
+      </div>
+    </section>
+
+    <section id="control-box" class="hidden">
+      <h2>3. Relay / output controls (each action requires OpenBao permission)</h2>
+      <div class="controls" id="controls"></div>
+      <p class="muted" style="margin:12px 0 0">Every control call logs in to the T14 OpenBao AppRole (fresh per action) and reads <span class="mono">secret/data/fleet/solix-control</span>. A caller not in the controller allowlist, or with the gate disabled, is denied before any BLE command is sent.</p>
+    </section>
+
+    <section id="log-box" class="hidden">
+      <h2>ContextVM / Nostr log</h2>
+      <div id="log" class="mono"></div>
+    </section>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>
