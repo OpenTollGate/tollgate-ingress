@@ -162,6 +162,12 @@ spec:
     # dashboard's Network topology canvas.
     topology_exporter_target: "[fd97:77d4:cd27:a6ae:1b29:e92e:fd96:dee8]:9105"
     topology_node: cobrador
+    # Anker SOLIX C1000 BLE collector on x280 (FIPS :9106) -> solix-c1000
+    # dashboard. The collector also owns the BLE link for relay control.
+    solix_exporter_target: "[fd36:3c0f:d6f:8029:ea50:958b:672e:bb0]:9106"
+    solix_node: x280
+    # Static NIP-07/NIP-46 control UI served at https://<hostname>/solix/.
+    solix_ui_root: /opt/observability/solix-ui
     # Nodes whose egress-DNS/OMR canary JSONs the observability host collects.
     # T14 is deliberately excluded: it is an egress-only operator host.
     canary_nodes:

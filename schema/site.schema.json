@@ -450,6 +450,15 @@
         },
         "mt6000_exporter_node": {
           "type": "string"
+        },
+        "solix_exporter_target": {
+          "type": "string"
+        },
+        "solix_node": {
+          "type": "string"
+        },
+        "solix_ui_root": {
+          "type": "string"
         }
       }
     },

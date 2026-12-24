@@ -82,7 +82,7 @@ def test_render_hermes_writes_the_expected_files(tmp_path):
 
     scrape = yaml.safe_load(files["scrape"].read_text())
     jobs = {job["job_name"]: job for job in scrape["scrape_configs"]}
-    assert set(jobs) == {"mt6000", "vps", "node", "ingress", "labgrid", "hermes-fleet", "hermes-topology"}
+    assert set(jobs) == {"mt6000", "vps", "node", "ingress", "labgrid", "hermes-fleet", "hermes-topology", "hermes-solix"}
     target = jobs["mt6000"]["static_configs"][0]["targets"][0]
     assert target == "[fd97:77d4:cd27:a6ae:1b29:e92e:fd96:dee8]:9101"
     assert jobs["mt6000"]["static_configs"][0]["labels"]["node"] == "cobrador"
@@ -99,10 +99,16 @@ def test_render_hermes_writes_the_expected_files(tmp_path):
         "[fd97:77d4:cd27:a6ae:1b29:e92e:fd96:dee8]:9105"
     ]
     assert jobs["hermes-topology"]["static_configs"][0]["labels"]["role"] == "network-topology"
+    assert jobs["hermes-solix"]["static_configs"][0]["targets"] == [
+        "[fd36:3c0f:d6f:8029:ea50:958b:672e:bb0]:9106"
+    ]
+    assert jobs["hermes-solix"]["static_configs"][0]["labels"]["role"] == "solix-c1000"
 
     caddy = files["caddy"].read_text()
     assert "http://bond.orangesync.tech {" in caddy
     assert "bond.orangesync.tech {" in caddy
+    assert "handle_path /solix/*" in caddy
+    assert "root * /opt/observability/solix-ui" in caddy
     assert "Strict-Transport-Security" in caddy
     assert "reverse_proxy 127.0.0.1:3000" in caddy
     assert "/login" in caddy
